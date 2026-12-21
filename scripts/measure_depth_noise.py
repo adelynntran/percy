@@ -2,7 +2,7 @@
 
     uv run python scripts/measure_depth_noise.py
 
-Takes about 45 seconds at the webcam: hold a hand still, then move it slowly towards and away
+Takes about a minute at the webcam: hold a hand still, then move it slowly towards and away
 from the camera. Only hand sizes and timestamps are saved (in runs/), never images. This does
 not record demonstrations and does not run the robot.
 
@@ -29,6 +29,7 @@ DOC = ROOT / "docs" / "depth_noise.md"
 RAW = ROOT / "runs" / "depth_noise.npz"
 WINDOW = "Depth noise measurement"
 STILL_SECONDS, MOTION_SECONDS, HALF_CYCLE = 10.0, 20.0, 2.5
+SETTLE_SECONDS = 5.0  # after pressing SPACE. 2 s was too short in the first recording.
 
 
 class Cancelled(Exception):
@@ -37,6 +38,10 @@ class Cancelled(Exception):
 
 def open_camera(index: int) -> cv2.VideoCapture:
     camera = cv2.VideoCapture(index)
+    # A request, not a guarantee. The report states what the camera actually delivered.
+    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    camera.set(cv2.CAP_PROP_FPS, 30)
     ok = camera.isOpened() and camera.read()[0]
     if not ok:
         camera.release()
@@ -83,13 +88,15 @@ def wait_for_space(camera, tracker, start: float, lines: list[str]) -> None:
             else "No hand found yet."
         if show(frame, points, [*lines, status], 0.0) == ord(" ") and points is not None:
             break
-    until = time.perf_counter() + 2.0  # time to settle after pressing the key
+    until = time.perf_counter() + SETTLE_SECONDS
     while (left := until - time.perf_counter()) > 0:
         frame, _, points = read(camera, tracker, start)
-        show(frame, points, [*lines, f"Starting in {math.ceil(left)}"], 0.0)
+        show(frame, points, [*lines, f"Get into position and hold. Starting in {math.ceil(left)}"], 0.0)
 
 
-def record(camera, tracker, start: float, seconds: float, instruction) -> Recording:
+def record(camera, tracker, start: float, seconds: float, instruction,
+           busy: list[float]) -> Recording:
+    """busy collects our own time per frame, to tell a slow camera from slow processing."""
     times, sizes = [], {m: [] for m in SIZE_METRICS}
     began = time.perf_counter() - start
     while True:
@@ -101,6 +108,7 @@ def record(camera, tracker, start: float, seconds: float, instruction) -> Record
         for metric in SIZE_METRICS:
             sizes[metric].append(math.nan if points is None else hand_size(points, metric))
         show(frame, points, [instruction(elapsed)], elapsed / seconds)
+        busy.append(time.perf_counter() - start - t)
     return Recording(np.array(times), {m: np.array(v) for m, v in sizes.items()})
 
 
@@ -112,16 +120,19 @@ def measure(camera_index: int) -> tuple[Recording, Recording, dict[str, str]]:
             frame, _, _ = read(camera, tracker, start)
             conditions = {"Date": date.today().isoformat(),
                           "Camera image": f"{frame.shape[1]} x {frame.shape[0]}"}
+            busy: list[float] = []
             wait_for_space(camera, tracker, start, [
                 "1/2 STILL: open hand, palm to camera, 50 cm away."])
-            still = record(camera, tracker, start, STILL_SECONDS, lambda _t: "Hold still")
+            still = record(camera, tracker, start, STILL_SECONDS, lambda _t: "Hold still",
+                           busy)
             wait_for_space(camera, tracker, start, [
                 "2/2 MOTION: move about 15 cm towards and away, slowly.",
                 "Keep the palm facing the camera."])
             motion = record(
                 camera, tracker, start, MOTION_SECONDS,
                 lambda t: "Slowly TOWARDS the camera" if int(t / HALF_CYCLE) % 2 == 0
-                else "Slowly AWAY from the camera")
+                else "Slowly AWAY from the camera", busy)
+            conditions["Processing per frame"] = f"{1000 * np.median(busy):.0f} ms (median)"
         finally:
             camera.release()
             cv2.destroyAllWindows()
@@ -136,7 +147,8 @@ def save_raw(path: Path, still: Recording, motion: Recording, conditions: dict[s
         arrays[f"still_{metric}"] = still.sizes[metric]
         arrays[f"motion_{metric}"] = motion.sizes[metric]
     np.savez_compressed(path, **arrays, date=conditions["Date"],
-                        camera_image=conditions["Camera image"])
+                        camera_image=conditions["Camera image"],
+                        processing=conditions["Processing per frame"])
 
 
 def load_raw(path: Path) -> tuple[Recording, Recording, dict[str, str]]:
@@ -144,7 +156,9 @@ def load_raw(path: Path) -> tuple[Recording, Recording, dict[str, str]]:
         still, motion = (
             Recording(f[f"{phase}_t"], {m: f[f"{phase}_{m}"] for m in SIZE_METRICS})
             for phase in ("still", "motion"))
-        return still, motion, {"Date": str(f["date"]), "Camera image": str(f["camera_image"])}
+        processing = str(f["processing"]) if "processing" in f else "not recorded"
+        return still, motion, {"Date": str(f["date"]), "Camera image": str(f["camera_image"]),
+                               "Processing per frame": processing}
 
 
 def write_report(doc: Path, cfg, still, motion, conditions) -> None:

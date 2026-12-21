@@ -16,7 +16,7 @@ COMMAND = "uv run python scripts/measure_depth_noise.py"
 MIN_DETECTION_RATE = 0.8
 MIN_FPS = 10.0
 MIN_SECONDS = 5.0
-MAX_STILL_RANGE = 0.15   # in ln(size). About 15% size change.
+MAX_STILL_RANGE = 0.06   # in ln(size). About 6%: more means the hand had not settled.
 MIN_MOTION_RANGE = 0.15
 TREND_HALF_WINDOW = 0.25  # s
 
@@ -41,6 +41,8 @@ class MetricResult:
     still_raw_mm: float
     still_filtered_mm: float
     still_drift_mm: float
+    still_fast_raw_mm: float
+    still_fast_filtered_mm: float
     motion_range_mm: float
     motion_raw_mm: float
     motion_filtered_mm: float
@@ -109,7 +111,7 @@ def analyse(still: Recording, motion: Recording, cfg: DepthConfig) -> Report:
         t, raw = still.t[ok], np.log(still.sizes[metric][ok])
         filtered = filtered_log_size(still.t, still.sizes[metric], cfg)[ok]
         if np.ptp(np.percentile(raw, [2, 98])) > MAX_STILL_RANGE:
-            raise BadRecording("still: the hand moved too much")
+            raise BadRecording("still: the hand moved too much, or had not settled yet")
         settled = t >= t[0] + 0.5  # let the filter settle
         slope, offset = np.polyfit(t, raw, 1)
         f_line = np.polyval(np.polyfit(t[settled], filtered[settled], 1), t[settled])
@@ -128,6 +130,9 @@ def analyse(still: Recording, motion: Recording, cfg: DepthConfig) -> Report:
             still_raw_mm=to_mm * float(np.std(raw - (slope * t + offset))),
             still_filtered_mm=to_mm * float(np.std(filtered[settled] - f_line)),
             still_drift_mm=to_mm * float(abs(slope) * (t[-1] - t[0])),
+            still_fast_raw_mm=to_mm * float(np.std(raw - smooth_trend(t, raw))),
+            still_fast_filtered_mm=to_mm * float(np.std(
+                (filtered - smooth_trend(t, filtered))[settled])),
             motion_range_mm=to_mm * float(motion_range),
             motion_raw_mm=to_mm * float(np.sqrt(np.mean((raw_m - trend) ** 2))),
             motion_filtered_mm=to_mm * filtered_rms,
@@ -140,8 +145,10 @@ def analyse(still: Recording, motion: Recording, cfg: DepthConfig) -> Report:
 
 
 _ROWS = [
-    ("Still: raw jitter (mm, std)", "still_raw_mm", ".1f"),
-    ("Still: filtered jitter (mm, std)", "still_filtered_mm", ".1f"),
+    ("Still: total wobble, raw (mm, std)", "still_raw_mm", ".1f"),
+    ("Still: total wobble, filtered (mm, std)", "still_filtered_mm", ".1f"),
+    ("Still: fast jitter only, raw (mm, std)", "still_fast_raw_mm", ".1f"),
+    ("Still: fast jitter only, filtered (mm, std)", "still_fast_filtered_mm", ".1f"),
     ("Still: drift over the phase (mm)", "still_drift_mm", ".1f"),
     ("Motion: range covered (mm)", "motion_range_mm", ".0f"),
     ("Motion: raw noise around the trend (mm, RMS)", "motion_raw_mm", ".1f"),
@@ -159,6 +166,7 @@ def render(cfg: DepthConfig, report: Report | None = None,
         return format(getattr(report.metrics[metric], field), fmt)
 
     setup = {"Date": None, "Camera image": None, "Frames per second": None,
+             "Processing per frame": None,
              "Hand found, still": None, "Hand found, motion": None}
     if report is not None:
         setup.update(conditions or {})
@@ -197,8 +205,10 @@ def render(cfg: DepthConfig, report: Report | None = None,
         "",
         "## Method",
         "",
-        "1. Still: the hand is held still. Jitter is the spread around a straight line, and "
-        "the line's slope is reported separately as drift.",
+        "1. Still: the hand is held still. Total wobble is the spread around a straight line, "
+        "and the line's slope is reported separately as drift. It includes real hand sway, which "
+        "no filter can remove. Fast jitter is what remains around the smooth curve described in "
+        "step 2, and is the part the filter is for.",
         "2. Motion: the hand moves slowly towards and away from the camera. There is no ground "
         f"truth, so the reference is a smooth curve (local quadratic, {2 * TREND_HALF_WINDOW} s "
         "window) through the raw data. Tremor slower than that window counts as intended motion, "

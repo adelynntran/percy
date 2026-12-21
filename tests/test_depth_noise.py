@@ -12,7 +12,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import measure_depth_noise as tool  # noqa: E402
 
 NOISE = 0.005  # 0.5% size jitter
-CONDITIONS = {"Date": "2000-01-01", "Camera image": "1280 x 720"}
+CONDITIONS = {"Date": "2000-01-01", "Camera image": "1280 x 720",
+              "Processing per frame": "20 ms (median)"}
 
 
 def recording(seconds, amplitude=0.0, noise=NOISE, dropout=0.0, fps=30, seed=0):
@@ -43,6 +44,26 @@ def test_recovers_known_noise(cfg):
         assert result.motion_raw_mm == pytest.approx(expected, rel=0.25)
         assert result.motion_range_mm == pytest.approx(1000 * cfg.gain * 0.3, rel=0.1)
         assert 0 < result.filter_lag_ms < 200
+
+
+def test_slow_sway_counts_as_wobble_but_not_as_fast_jitter(cfg):
+    still = recording(10)
+    for metric in SIZE_METRICS:
+        still.sizes[metric] = still.sizes[metric] * np.exp(0.01 * np.sin(2 * np.pi * still.t / 4))
+    result = analyse(still, recording(20, 0.15), cfg).metrics["wrist_to_middle"]
+    noise_mm = 1000 * cfg.gain * NOISE
+    assert result.still_raw_mm > 1.5 * noise_mm
+    assert result.still_fast_raw_mm == pytest.approx(noise_mm, rel=0.15)
+    assert result.still_fast_filtered_mm < result.still_fast_raw_mm
+
+
+def test_hand_still_settling_at_the_start_is_refused(cfg):
+    """What happened in the first real recording: a dip in the first two seconds."""
+    still = recording(10)
+    for metric in SIZE_METRICS:
+        still.sizes[metric] = still.sizes[metric] * np.exp(-0.08 * np.exp(-still.t))
+    with pytest.raises(BadRecording, match="settled"):
+        analyse(still, recording(20, 0.15), cfg)
 
 
 def test_noise_free_motion_has_almost_no_residual(cfg):
@@ -87,7 +108,7 @@ def test_report_replaces_every_placeholder(cfg, tmp_path):
 def test_unmeasured_document_invents_no_numbers(cfg):
     results = render(cfg).split("## Results")[1].split("## Method")[0]
     rows = [r for r in results.splitlines() if r.startswith(("| Still", "| Motion"))]
-    assert len(rows) == 7
+    assert len(rows) == 9
     assert all(r.count(NOT_MEASURED) == len(SIZE_METRICS) for r in rows)
 
 
@@ -115,7 +136,7 @@ def test_capture_flow_with_fake_camera(cfg, monkeypatch):
             pass
 
         def detect(self, _frame, t):
-            return landmarks(0.5 + (0.08 * np.sin(2 * np.pi * t / 5) if t > 14 else 0.0))
+            return landmarks(0.5 + (0.08 * np.sin(2 * np.pi * t / 5) if t > 18 else 0.0))
 
     monkeypatch.setattr(tool.time, "perf_counter", lambda: clock[0])
     monkeypatch.setattr(tool, "open_camera", lambda _i: Camera())
