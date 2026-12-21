@@ -55,12 +55,26 @@ class TeleopConfig:
 
 
 @dataclass
+class DepthConfig:
+    source: str
+    metric: str
+    gain: float
+    max_speed: float
+    key_speed: float
+    hand_timeout: float
+    min_cutoff: float
+    beta: float
+    derivative_cutoff: float
+
+
+@dataclass
 class Config:
     sim: SimConfig
     scene: SceneConfig
     controller: ControllerConfig
     task: TaskConfig
     teleop: TeleopConfig
+    depth: DepthConfig
 
 
 _SECTIONS = {
@@ -69,6 +83,7 @@ _SECTIONS = {
     "controller": ControllerConfig,
     "task": TaskConfig,
     "teleop": TeleopConfig,
+    "depth": DepthConfig,
 }
 
 
