@@ -53,6 +53,10 @@ A scripted pick-and-place in `understudy/scripted.py` checks that the task can b
     tests/                 automated checks
     docs/                  measurements and release notes
 
+## Licence
+
+MIT. See [LICENSE](LICENSE). The downloaded models and packages keep their own licences, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+
 ## Credits
 
 See [THIRD_PARTY.md](THIRD_PARTY.md).

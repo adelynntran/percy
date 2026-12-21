@@ -3,6 +3,8 @@ name = "understudy"
 version = "0.1.0"
 description = "A robot arm that learns a task by watching me do it."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = ["mujoco", "numpy", "pyyaml", "imageio[ffmpeg]", "matplotlib", "mediapipe", "torch", "glfw", "opencv-contrib-python"]
 
