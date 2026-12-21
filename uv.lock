@@ -857,11 +857,13 @@ name = "understudy"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "glfw" },
     { name = "imageio", extra = ["ffmpeg"] },
     { name = "matplotlib" },
     { name = "mediapipe" },
     { name = "mujoco" },
     { name = "numpy" },
+    { name = "opencv-contrib-python" },
     { name = "pyyaml" },
     { name = "torch" },
 ]
@@ -873,11 +875,13 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "glfw" },
     { name = "imageio", extras = ["ffmpeg"] },
     { name = "matplotlib" },
     { name = "mediapipe" },
     { name = "mujoco" },
     { name = "numpy" },
+    { name = "opencv-contrib-python" },
     { name = "pyyaml" },
     { name = "torch" },
 ]

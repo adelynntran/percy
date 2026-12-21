@@ -1,21 +1,58 @@
 # Understudy
 
-A simulated robot arm that learns a pick-and-place task by watching a person do it.
+A simulated robot arm that will learn a pick-and-place task by watching a person do it.
 
-Status: milestone 1 of 6. The scene and the inverse kinematics controller work, and the arm can be driven from the keyboard.
+The plan: control a Franka Panda arm in MuJoCo with a bare hand through a webcam, record a few demonstrations, train a small behavior cloning policy on them, and measure how well it places cubes it has never seen.
 
-## Setup (macOS, Apple silicon)
+## Status
+
+This is work in progress. There is no trained policy yet.
+
+| Part | State |
+|---|---|
+| Scene: Panda, table, cube, target zone | works |
+| Damped least-squares IK controller, driven by keyboard | works |
+| Demonstration file format (`.npz`, one file per episode) | works, no demonstrations recorded yet |
+| Forward/back control from apparent hand size, with keyboard fallback | tested on synthetic hands only, not connected to the arm yet |
+| Depth noise at a real webcam | [not measured yet](docs/depth_noise.md) |
+| Left/right and up/down hand control, pinch gripper, clutch | not started |
+| Behavior cloning, autonomous rollouts, evaluation | not started |
+
+## Setup
+
+Developed and tested on macOS 15 with Apple silicon. Other platforms are untested. No GPU is needed.
 
     brew install uv
-    uv sync
+    uv sync --locked
     uv run python scripts/fetch_assets.py
+
+`uv` installs Python 3.12 if needed, and `uv.lock` pins every package. The last command downloads the robot model at a fixed commit and the hand tracking model with a checksum. Neither is stored in this repository.
 
 ## Run
 
-    uv run python scripts/keyboard_control.py     # drive the arm
-    uv run mjpython scripts/inspect_scene.py      # MuJoCo's own viewer, for debugging
-    uv run pytest                                 # tests
+    uv run python scripts/keyboard_control.py      # drive the arm
+    uv run python scripts/measure_depth_noise.py   # webcam depth noise, writes docs/depth_noise.md
+    uv run mjpython scripts/inspect_scene.py       # MuJoCo's own viewer, for debugging
+    uv run pytest                                  # tests, no webcam needed
+
+Only `inspect_scene.py` needs `mjpython`. The webcam tool processes video locally and saves hand sizes and timestamps, never images.
+
+## How the control works
+
+Every action is a small hand movement in x, y and z plus open or close, at 20 Hz. The controller adds it to a target position, then solves for the seven joint angles with damped least squares, which stays stable where plain Jacobian inversion blows up. Teleoperation and the future policy share this controller, so the policy only has to learn where to move the hand and when to grip.
+
+The arm's position servos would trail a moving target by about 20 mm at 0.2 m/s. Velocity feedforward brings that below 1 mm, and a regression test keeps it there.
+
+A scripted pick-and-place in `understudy/scripted.py` checks that the task can be solved. It reads the cube position directly and is a test tool, not a result.
+
+## Layout
+
+    configs/default.yaml   all settings
+    understudy/            scene, controller, environment, demo files, hand and depth input
+    scripts/               things to run
+    tests/                 automated checks
+    docs/                  measurements and release notes
 
 ## Credits
 
-The Panda model comes from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache 2.0).
+See [THIRD_PARTY.md](THIRD_PARTY.md).
