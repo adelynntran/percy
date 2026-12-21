@@ -1,0 +1,37 @@
+# All lengths in metres, times in seconds, angles in radians.
+# World frame: origin at the robot base on the table top.
+#   +x points away from the robot, +y to the robot's left, +z up. z = 0 is the table surface.
+
+sim:
+  timestep: 0.002          # physics step
+  control_hz: 20           # teleop, recording and policy all run at this rate
+
+scene:
+  cube_half_size: 0.02     # 4 cm cube
+  cube_mass: 0.05
+  cube_friction: [1.0, 0.01, 0.001]   # sliding, torsional, rolling
+  spawn_x: [0.40, 0.60]    # 20 cm x 30 cm spawn region
+  spawn_y: [-0.20, 0.10]
+  target_pos: [0.50, 0.25]
+  target_half_size: 0.04   # 8 cm square
+  gripper_kp: 1000.0       # Menagerie default is 100, which grips weakly
+
+controller:
+  workspace_low: [0.30, -0.35, 0.012]
+  workspace_high: [0.70, 0.35, 0.30]  # higher than 0.30 is out of reach at the far corners
+  max_delta: 0.02          # max target motion per control step (0.02 m at 20 Hz = 0.4 m/s)
+  max_lead: 0.08           # target may not run further than this ahead of the real hand
+  damping: 0.05            # DLS lambda
+  nullspace_gain: 0.1      # pull towards the home posture, without moving the hand
+  max_iters: 20
+  pos_tol: 0.0002
+  rot_tol: 0.001
+  max_joint_step: 0.2      # per control step
+  velocity_feedforward: true
+
+task:
+  success_radius: 0.03
+  rest_speed: 0.02         # cube counts as resting below this linear speed
+
+teleop:
+  keyboard_speed: 0.20     # m/s

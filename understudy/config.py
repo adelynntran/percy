@@ -1,0 +1,85 @@
+"""Typed config. Unknown or missing keys raise an error instead of being ignored."""
+from __future__ import annotations
+
+from dataclasses import dataclass, fields
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CONFIG = ROOT / "configs" / "default.yaml"
+
+
+@dataclass
+class SimConfig:
+    timestep: float
+    control_hz: int
+
+
+@dataclass
+class SceneConfig:
+    cube_half_size: float
+    cube_mass: float
+    cube_friction: list[float]
+    spawn_x: list[float]
+    spawn_y: list[float]
+    target_pos: list[float]
+    target_half_size: float
+    gripper_kp: float
+
+
+@dataclass
+class ControllerConfig:
+    workspace_low: list[float]
+    workspace_high: list[float]
+    max_delta: float
+    max_lead: float
+    damping: float
+    nullspace_gain: float
+    max_iters: int
+    pos_tol: float
+    rot_tol: float
+    max_joint_step: float
+    velocity_feedforward: bool
+
+
+@dataclass
+class TaskConfig:
+    success_radius: float
+    rest_speed: float
+
+
+@dataclass
+class TeleopConfig:
+    keyboard_speed: float
+
+
+@dataclass
+class Config:
+    sim: SimConfig
+    scene: SceneConfig
+    controller: ControllerConfig
+    task: TaskConfig
+    teleop: TeleopConfig
+
+
+_SECTIONS = {
+    "sim": SimConfig,
+    "scene": SceneConfig,
+    "controller": ControllerConfig,
+    "task": TaskConfig,
+    "teleop": TeleopConfig,
+}
+
+
+def load_config(path: str | Path = DEFAULT_CONFIG) -> Config:
+    raw = yaml.safe_load(Path(path).read_text())
+    if set(raw) != set(_SECTIONS):
+        raise ValueError(f"config sections {sorted(raw)} != expected {sorted(_SECTIONS)}")
+    sections = {}
+    for name, cls in _SECTIONS.items():
+        expected = {f.name for f in fields(cls)}
+        if set(raw[name]) != expected:
+            raise ValueError(f"[{name}] mismatched keys: {sorted(set(raw[name]) ^ expected)}")
+        sections[name] = cls(**raw[name])
+    return Config(**sections)
