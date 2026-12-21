@@ -18,8 +18,8 @@ scene:
 
 controller:
   workspace_low: [0.30, -0.35, 0.012]
-  workspace_high: [0.70, 0.35, 0.30]  # higher than 0.30 is out of reach at the far corners
-  max_delta: 0.02          # max target motion per control step (0.02 m at 20 Hz = 0.4 m/s)
+  workspace_high: [0.70, 0.35, 0.22]  # kept low so that one hand sweep covers the full height
+  max_delta: 0.025         # max target motion per control step (0.025 m at 20 Hz = 0.5 m/s)
   max_lead: 0.08           # target may not run further than this ahead of the real hand
   damping: 0.05            # DLS lambda
   nullspace_gain: 0.1      # pull towards the home posture, without moving the hand
@@ -35,15 +35,30 @@ task:
 
 teleop:
   keyboard_speed: 0.20     # m/s
+  hand_max_speed: 0.38     # m/s, left/right and up/down together. With depth.max_speed this
+                           # stays inside controller.max_delta, so no hand motion is lost.
+  sensitivity: 0.5         # share of the workspace that one comfortable hand sweep covers
+  vertical_sensitivity: 1.0  # same, up/down
+  depth_sensitivity: 1.0     # same, forward/back
+  lateral_gain: 0.7        # metres per image height of hand motion, until calibrated
+  vertical_gain: 0.7       # same, up/down
+  position_min_cutoff: 0.5 # One Euro filter for left/right and up/down
+  position_beta: 8.0
+  pinched: 0.15            # thumb-index gap / hand size, until calibrated
+  opened: 0.80             # same, with the fingers open
 
 depth:                     # forward/back control from apparent hand size
   source: hand             # hand or keys. The keys always work, even in hand mode.
-  metric: wrist_to_middle  # wrist_to_middle, palm_width or palm_area
-  gain: 0.6                # metres of robot motion per unit of ln(hand size)
+  metric: palm_max         # palm_max (least fooled by tilt), wrist_to_middle, palm_width
+                           # or palm_area
+  gain: 0.9                # metres of robot motion per unit of ln(hand size), until calibrated
   max_speed: 0.3           # m/s
   key_speed: 0.2           # m/s
   hand_timeout: 0.25       # seconds without a detection before the hand counts as lost
-  # One Euro filter, chosen from the recording behind docs/depth_noise.md.
-  min_cutoff: 1.0          # Hz. Lower removes more jitter when still.
-  beta: 20.0               # higher reduces lag when moving
+  # One Euro filter. Slower than docs/depth_noise.md alone suggests, because the arm's
+  # feedforward turns fast hand jitter into visible shaking.
+  min_cutoff: 0.5          # Hz. Lower removes more jitter when still.
+  beta: 8.0                # higher reduces lag when moving
   derivative_cutoff: 1.0   # Hz
+  read_delay: 0.055        # s. Read the hand this far in the past, so that there are always
+                           # frames on both sides to interpolate between. Also used for x, y.

@@ -13,9 +13,9 @@ This is work in progress. There is no trained policy yet.
 | Scene: Panda, table, cube, target zone | works |
 | Damped least-squares IK controller, driven by keyboard | works |
 | Demonstration file format (`.npz`, one file per episode) | works, no demonstrations recorded yet |
-| Forward/back control from apparent hand size, with keyboard fallback | works on synthetic hands and a recorded real one, not connected to the arm yet |
+| Forward/back control from apparent hand size, with keyboard fallback | works |
 | Depth noise at a real webcam | [measured](docs/depth_noise.md), one person and one camera |
-| Left/right and up/down hand control, pinch gripper, clutch | not started |
+| Full hand control: peace sign to start and stop, pinch gripper, calibration | works |
 | Behavior cloning, autonomous rollouts, evaluation | not started |
 
 ## Setup
@@ -31,11 +31,12 @@ Developed and tested on macOS 15 with Apple silicon. Other platforms are unteste
 ## Run
 
     uv run python scripts/keyboard_control.py      # drive the arm
+    uv run python scripts/hand_control.py          # drive it with your hand (webcam)
     uv run python scripts/measure_depth_noise.py   # webcam depth noise, writes docs/depth_noise.md
     uv run mjpython scripts/inspect_scene.py       # MuJoCo's own viewer, for debugging
     uv run pytest                                  # tests, no webcam needed
 
-Only `inspect_scene.py` needs `mjpython`. The webcam tool processes video locally and saves hand sizes and timestamps, never images.
+Only `inspect_scene.py` needs `mjpython`. The webcam scripts process video locally and never save images. The noise tool keeps hand sizes and timestamps, and hand control keeps five calibration numbers and a log of hand positions, sizes and finger gaps from the latest session, all in `runs/`, which is not part of the repository.
 
 ## How the control works
 

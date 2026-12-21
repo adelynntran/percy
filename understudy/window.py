@@ -36,7 +36,7 @@ class SimWindow:
             glfw.terminate()
             raise RuntimeError("could not create a window")
         glfw.make_context_current(self.win)
-        glfw.swap_interval(1)
+        glfw.swap_interval(0)  # on_substep paces drawing. Waiting for the display cost frames.
 
         self.cam, self.opt = mujoco.MjvCamera(), mujoco.MjvOption()
         self.scene = mujoco.MjvScene(env.model, maxgeom=2000)
@@ -45,6 +45,10 @@ class SimWindow:
         self.ctx = mujoco.MjrContext(env.model, font.value)
 
         self.hud_left = self.hud_right = ""
+        self.message = ""                     # large text, top centre
+        self.inset: np.ndarray | None = None  # RGB image, bottom right
+        self.inset_border = (0.4, 0.4, 0.4)
+        self._pixel_ratio = 2 if retina else 1
         self._pressed: list[int] = []
         self._cursor = glfw.get_cursor_pos(self.win)
         self._camera_index = -1
@@ -109,13 +113,53 @@ class SimWindow:
         rect = mujoco.MjrRect(0, 0, *glfw.get_framebuffer_size(self.win))
         mujoco.mjv_updateScene(self.env.model, self.env.data, self.opt, None, self.cam,
                                mujoco.mjtCatBit.mjCAT_ALL.value, self.scene)
+        self._add_guide()
         mujoco.mjr_render(rect, self.scene, self.ctx)
         if self.hud_left:
             mujoco.mjr_overlay(mujoco.mjtFont.mjFONT_NORMAL, mujoco.mjtGridPos.mjGRID_TOPLEFT,
                                rect, self.hud_left, self.hud_right, self.ctx)
+        if self.message:
+            mujoco.mjr_overlay(mujoco.mjtFont.mjFONT_BIG, mujoco.mjtGridPos.mjGRID_TOP,
+                               rect, self.message, "", self.ctx)
+        if self.inset is not None:
+            self._draw_inset(rect)
         glfw.swap_buffers(self.win)
         glfw.poll_events()
         self._last_draw = time.perf_counter()
+
+    def _add_guide(self) -> None:
+        """A line from the gripper straight down to the table, because height and depth are hard
+        to judge on a flat screen. Green means lined up with the cube, or with the target while
+        the cube is held. Display only: it is not part of the simulation."""
+        env = self.env
+        tip, cube = env.ee_pos, env.cube_pos
+        holding = env.cube_touched_by_gripper() and cube[2] > env.cfg.scene.cube_half_size + 0.005
+        goal = env.target_pos if holding else cube
+        aligned = np.abs(tip[:2] - goal[:2]).max() < 0.01
+        color = np.array([0.1, 0.9, 0.3, 0.9] if aligned else [1.0, 0.75, 0.1, 0.7], np.float32)
+        ground = np.array([tip[0], tip[1], 0.001])
+        shapes = [(mujoco.mjtGeom.mjGEOM_CAPSULE, tip, ground, 0.0012),
+                  (mujoco.mjtGeom.mjGEOM_CYLINDER, ground, ground + [0, 0, 0.001], 0.012)]
+        for kind, start, end, radius in shapes:
+            if self.scene.ngeom >= self.scene.maxgeom:
+                return
+            geom = self.scene.geoms[self.scene.ngeom]
+            mujoco.mjv_initGeom(geom, kind, np.zeros(3), np.zeros(3), np.eye(3).ravel(), color)
+            mujoco.mjv_connector(geom, kind, radius, start, end)
+            self.scene.ngeom += 1
+
+    def _draw_inset(self, rect: mujoco.MjrRect) -> None:
+        image = self.inset if self._pixel_ratio == 2 else self.inset[::2, ::2]
+        height, width = image.shape[:2]
+        border, margin = 3 * self._pixel_ratio, 12 * self._pixel_ratio
+        if width + margin + border > rect.width or height + margin + border > rect.height:
+            return
+        left, bottom = rect.width - width - margin, margin
+        mujoco.mjr_rectangle(
+            mujoco.MjrRect(left - border, bottom - border, width + 2 * border, height + 2 * border),
+            *self.inset_border, 1.0)
+        pixels = np.ascontiguousarray(image[::-1]).reshape(-1)  # OpenGL starts at the bottom
+        mujoco.mjr_drawPixels(pixels, None, mujoco.MjrRect(left, bottom, width, height), self.ctx)
 
     def on_substep(self) -> None:
         """Pass to env.step(). Keeps simulated time equal to wall-clock time and redraws."""

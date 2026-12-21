@@ -114,7 +114,7 @@ def test_unmeasured_document_invents_no_numbers(cfg):
 
 def test_capture_flow_with_fake_camera(cfg, monkeypatch):
     """Runs both phases of the real capture code on fake frames, clock and keyboard."""
-    from test_depth import landmarks
+    from synthetic_hand import landmarks
 
     clock = [0.0]
 

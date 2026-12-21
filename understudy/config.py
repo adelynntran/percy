@@ -52,6 +52,16 @@ class TaskConfig:
 @dataclass
 class TeleopConfig:
     keyboard_speed: float
+    hand_max_speed: float
+    sensitivity: float
+    vertical_sensitivity: float
+    depth_sensitivity: float
+    lateral_gain: float
+    vertical_gain: float
+    position_min_cutoff: float
+    position_beta: float
+    pinched: float
+    opened: float
 
 
 @dataclass
@@ -65,6 +75,7 @@ class DepthConfig:
     min_cutoff: float
     beta: float
     derivative_cutoff: float
+    read_delay: float
 
 
 @dataclass

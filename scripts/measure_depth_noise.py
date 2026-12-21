@@ -20,6 +20,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from understudy.camera import open_camera
 from understudy.config import ROOT, load_config
 from understudy.depth_noise import BadRecording, Recording, analyse, render
 from understudy.hand import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, SIZE_METRICS, WRIST
@@ -34,23 +35,6 @@ SETTLE_SECONDS = 5.0  # after pressing SPACE. 2 s was too short in the first rec
 
 class Cancelled(Exception):
     pass
-
-
-def open_camera(index: int) -> cv2.VideoCapture:
-    camera = cv2.VideoCapture(index)
-    # A request, not a guarantee. The report states what the camera actually delivered.
-    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-    camera.set(cv2.CAP_PROP_FPS, 30)
-    ok = camera.isOpened() and camera.read()[0]
-    if not ok:
-        camera.release()
-        raise SystemExit(
-            "Could not read from the webcam. In System Settings > Privacy & Security > Camera, "
-            "allow the app this terminal runs in, then quit and reopen that app. "
-            "If the wrong camera is used, try --camera 1."
-        )
-    return camera
 
 
 def show(frame, points, lines: list[str], progress: float) -> int:
@@ -151,10 +135,17 @@ def save_raw(path: Path, still: Recording, motion: Recording, conditions: dict[s
                         processing=conditions["Processing per frame"])
 
 
+def _sizes(f, phase: str) -> dict[str, np.ndarray]:
+    sizes = {m: f[f"{phase}_{m}"] for m in SIZE_METRICS if f"{phase}_{m}" in f}
+    if "palm_max" not in sizes:  # recorded before this measure existed; follows from the others
+        sizes["palm_max"] = np.maximum(sizes["wrist_to_middle"], 1.5 * sizes["palm_width"])
+    return sizes
+
+
 def load_raw(path: Path) -> tuple[Recording, Recording, dict[str, str]]:
     with np.load(path, allow_pickle=False) as f:
         still, motion = (
-            Recording(f[f"{phase}_t"], {m: f[f"{phase}_{m}"] for m in SIZE_METRICS})
+            Recording(f[f"{phase}_t"], _sizes(f, phase))
             for phase in ("still", "motion"))
         processing = str(f["processing"]) if "processing" in f else "not recorded"
         return still, motion, {"Date": str(f["date"]), "Camera image": str(f["camera_image"]),

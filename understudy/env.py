@@ -12,7 +12,7 @@ from understudy.scene import (
     ARM_ACTUATORS, FINGER_JOINTS, GRIPPER_ACTUATOR, GRIPPER_CLOSED, GRIPPER_OPEN, build_model,
 )
 
-START_POS = np.array([0.45, 0.0, 0.25])
+START_POS = np.array([0.45, 0.0, 0.16])
 FINGER_BODIES = ("left_finger", "right_finger")
 
 # Name and size of each block in the observation vector, in order.

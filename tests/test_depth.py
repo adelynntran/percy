@@ -3,6 +3,7 @@ import math
 
 import numpy as np
 import pytest
+from synthetic_hand import landmarks
 
 from understudy.config import load_config
 from understudy.depth import DepthControl
@@ -10,19 +11,6 @@ from understudy.filters import OneEuroFilter
 from understudy.hand import SIZE_METRICS, hand_size
 
 DT = 0.05
-FOCAL_PX = 1000.0
-
-
-def landmarks(distance: float, roll: float = 0.0, pinch: float = 0.0) -> np.ndarray:
-    """Pinhole projection of a flat, open hand facing the camera, at a distance in metres."""
-    hand = np.zeros((21, 2))
-    hand[1:5] = [[0.03, 0.02], [0.05, 0.05], [0.06, 0.08], [0.07, 0.10]]  # thumb
-    for finger, x in enumerate([0.03, 0.01, -0.01, -0.03]):
-        for joint in range(4):
-            hand[5 + 4 * finger + joint] = [x, 0.09 + 0.025 * joint]
-    hand[4] += pinch * (hand[8] - hand[4])  # thumb tip to index tip
-    c, s = np.cos(roll), np.sin(roll)
-    return hand @ np.array([[c, s], [-s, c]]) * FOCAL_PX / distance + [640, 360]
 
 
 class Rig:
@@ -63,6 +51,16 @@ def test_hand_towards_screen_moves_away_by_gain_times_log_ratio(metric):
     assert rig.position == pytest.approx(rig.cfg.gain * math.log(0.5 / 0.4), rel=1e-3)
     rig.run(0.5, seconds=5)
     assert rig.position == pytest.approx(0.0, abs=1e-3)
+
+
+def test_tilting_the_hand_barely_moves_the_robot():
+    """Reaching forwards tips the hand, which must not read as moving away."""
+    flat = landmarks(0.5)
+    centre = flat.mean(axis=0)
+    for squash in ([1.0, 0.75], [0.75, 1.0]):  # tipped forwards, turned sideways
+        tilted = centre + (flat - centre) * squash
+        change = math.log(hand_size(tilted, "palm_max") / hand_size(flat, "palm_max"))
+        assert abs(change) < 0.02
 
 
 def test_speed_limit():

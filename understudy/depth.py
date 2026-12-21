@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 
 from understudy.config import DepthConfig
-from understudy.filters import OneEuroFilter
+from understudy.filters import OneEuroFilter, SampleBuffer
 from understudy.hand import SIZE_METRICS
 
 SOURCES = ("hand", "keys")
@@ -31,6 +31,7 @@ class DepthControl:
             raise ValueError(f"depth.metric must be one of {tuple(SIZE_METRICS)}")
         self.cfg, self.source = cfg, cfg.source
         self._filter = OneEuroFilter(cfg.min_cutoff, cfg.beta, cfg.derivative_cutoff)
+        self._buffer = SampleBuffer()
         self._seen_at = -math.inf
         self.log_size: float | None = None  # filtered ln(size)
         self._release()
@@ -48,14 +49,20 @@ class DepthControl:
     def hand_visible(self, t: float) -> bool:
         return t - self._seen_at <= self.cfg.hand_timeout
 
+    def forget_hand(self) -> None:
+        """Treat the next hand as a new one, even if it appears at once."""
+        self._seen_at = -math.inf
+
     def observe(self, size: float | None, t: float) -> None:
         """Feed one camera frame. size is None when no hand was found."""
         if size is None or not math.isfinite(size) or size <= 0:
             return
         if not self.hand_visible(t):  # new or returning hand: do not blend with the old one
             self._filter.reset()
+            self._buffer.clear()
             self._release()
         self.log_size = self._filter(math.log(size), t)
+        self._buffer.add(t, self.log_size)
         self._seen_at = t
 
     def step(self, t: float, dt: float, engaged: bool, key: int = 0) -> float:
@@ -73,10 +80,11 @@ class DepthControl:
         if not self.hand_visible(t):
             self._release()
             return 0.0
+        log_size = float(self._buffer.at(t - self.cfg.read_delay)[0])
         if self._anchor is None:
-            self._anchor, self._moved = self.log_size, 0.0
+            self._anchor, self._moved = log_size, 0.0
             return 0.0
-        wanted = self.cfg.gain * (self.log_size - self._anchor) - self._moved
+        wanted = self.cfg.gain * (log_size - self._anchor) - self._moved
         limit = self.cfg.max_speed * dt
         delta = max(-limit, min(limit, wanted))
         self._moved += delta

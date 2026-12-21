@@ -18,24 +18,24 @@ To fill it in, run this at the webcam. It overwrites this file:
 | Processing per frame | 29 ms (median) |
 | Hand found, still | 100% of frames |
 | Hand found, motion | 100% of frames |
-| Gain | 0.6 m per unit of ln(size) |
-| One Euro filter | min_cutoff 1.0 Hz, beta 20.0, derivative_cutoff 1.0 Hz |
+| Gain | 0.9 m per unit of ln(size) |
+| One Euro filter | min_cutoff 0.5 Hz, beta 8.0, derivative_cutoff 1.0 Hz |
 
 ## Results
 
 Millimetres are robot motion at the gain above, not hand motion.
 
-| | `wrist_to_middle` | `palm_width` | `palm_area` |
-|---|---|---|---|
-| Still: total wobble, raw (mm, std) | 4.6 | 4.3 | 4.2 |
-| Still: total wobble, filtered (mm, std) | 3.4 | 3.0 | 2.9 |
-| Still: fast jitter only, raw (mm, std) | 1.1 | 1.1 | 0.9 |
-| Still: fast jitter only, filtered (mm, std) | 0.4 | 0.4 | 0.3 |
-| Still: drift over the phase (mm) | 23.0 | 9.2 | 16.4 |
-| Motion: range covered (mm) | 143 | 177 | 158 |
-| Motion: raw noise around the trend (mm, RMS) | 1.4 | 1.5 | 1.0 |
-| Motion: filtered error after removing lag (mm, RMS) | 1.0 | 1.0 | 0.8 |
-| Motion: filter lag (ms) | 32 | 30 | 32 |
+| | `wrist_to_middle` | `palm_width` | `palm_area` | `palm_max` |
+|---|---|---|---|---|
+| Still: total wobble, raw (mm, std) | 6.8 | 6.4 | 6.3 | 6.8 |
+| Still: total wobble, filtered (mm, std) | 5.1 | 4.6 | 4.4 | 5.1 |
+| Still: fast jitter only, raw (mm, std) | 1.7 | 1.7 | 1.3 | 1.7 |
+| Still: fast jitter only, filtered (mm, std) | 0.3 | 0.3 | 0.3 | 0.3 |
+| Still: drift over the phase (mm) | 34.5 | 13.8 | 24.6 | 34.5 |
+| Motion: range covered (mm) | 215 | 266 | 237 | 237 |
+| Motion: raw noise around the trend (mm, RMS) | 2.1 | 2.3 | 1.5 | 2.2 |
+| Motion: filtered error after removing lag (mm, RMS) | 1.4 | 1.5 | 1.2 | 1.4 |
+| Motion: filter lag (ms) | 58 | 56 | 58 | 58 |
 
 ## Method
 
