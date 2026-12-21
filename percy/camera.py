@@ -13,8 +13,8 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from understudy.gestures import hand_distance
-from understudy.hand import HandTracker
+from percy.gestures import hand_distance
+from percy.hand import HandTracker
 
 PREVIEW_SIZE = (640, 360)
 _FINGERS = [(0, 1, 2, 3, 4), (0, 5, 6, 7, 8), (9, 10, 11, 12), (13, 14, 15, 16),

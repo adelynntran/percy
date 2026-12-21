@@ -20,11 +20,11 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from understudy.camera import open_camera
-from understudy.config import ROOT, load_config
-from understudy.depth_noise import BadRecording, Recording, analyse, render
-from understudy.hand import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, SIZE_METRICS, WRIST
-from understudy.hand import HandTracker, hand_size
+from percy.camera import open_camera
+from percy.config import ROOT, load_config
+from percy.depth_noise import BadRecording, Recording, analyse, render
+from percy.hand import INDEX_MCP, MIDDLE_MCP, PINKY_MCP, SIZE_METRICS, WRIST
+from percy.hand import HandTracker, hand_size
 
 DOC = ROOT / "docs" / "depth_noise.md"
 RAW = ROOT / "runs" / "depth_noise.npz"

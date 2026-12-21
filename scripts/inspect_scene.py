@@ -9,8 +9,8 @@ import time
 import mujoco
 import mujoco.viewer
 
-from understudy.config import load_config
-from understudy.env import PickPlaceEnv
+from percy.config import load_config
+from percy.env import PickPlaceEnv
 
 
 def main() -> None:

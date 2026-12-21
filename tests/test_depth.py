@@ -5,10 +5,10 @@ import numpy as np
 import pytest
 from synthetic_hand import landmarks
 
-from understudy.config import load_config
-from understudy.depth import DepthControl
-from understudy.filters import OneEuroFilter
-from understudy.hand import SIZE_METRICS, hand_size
+from percy.config import load_config
+from percy.depth import DepthControl
+from percy.filters import OneEuroFilter
+from percy.hand import SIZE_METRICS, hand_size
 
 DT = 0.05
 

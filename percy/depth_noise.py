@@ -6,9 +6,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from understudy.config import DepthConfig
-from understudy.depth import DepthControl
-from understudy.hand import SIZE_METRICS
+from percy.config import DepthConfig
+from percy.depth import DepthControl
+from percy.hand import SIZE_METRICS
 
 NOT_MEASURED = "not measured yet"
 COMMAND = "uv run python scripts/measure_depth_noise.py"

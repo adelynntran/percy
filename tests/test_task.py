@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from understudy.config import load_config
-from understudy.env import PickPlaceEnv
-from understudy.scripted import run_scripted_episode
+from percy.config import load_config
+from percy.env import PickPlaceEnv
+from percy.scripted import run_scripted_episode
 
 
 @pytest.fixture(scope="module")

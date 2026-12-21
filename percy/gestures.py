@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from understudy.hand import WRIST, palm_center, reference_size
+from percy.hand import WRIST, palm_center, reference_size
 
 # (middle joint, tip) of each finger
 INDEX, MIDDLE, RING, PINKY = (6, 8), (10, 12), (14, 16), (18, 20)

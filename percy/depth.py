@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import math
 
-from understudy.config import DepthConfig
-from understudy.filters import OneEuroFilter, SampleBuffer
-from understudy.hand import SIZE_METRICS
+from percy.config import DepthConfig
+from percy.filters import OneEuroFilter, SampleBuffer
+from percy.hand import SIZE_METRICS
 
 SOURCES = ("hand", "keys")
 

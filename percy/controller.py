@@ -23,8 +23,8 @@ from __future__ import annotations
 import mujoco
 import numpy as np
 
-from understudy.config import ControllerConfig
-from understudy.scene import ARM_JOINTS
+from percy.config import ControllerConfig
+from percy.scene import ARM_JOINTS
 
 HOME_QPOS = np.array([0.0, 0.0, 0.0, -np.pi / 2, 0.0, np.pi / 2, -np.pi / 4])
 # Gripper pointing straight down, fingers opening along world y (w, x, y, z).

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from understudy.env import OBSERVATION_DIM, OBSERVATION_LAYOUT
+from percy.env import OBSERVATION_DIM, OBSERVATION_LAYOUT
 
 FORMAT_VERSION = 1
 SOURCES = ("human", "scripted")

@@ -1,6 +1,6 @@
-# Understudy
+# Percy
 
-A simulated robot arm that will learn a pick-and-place task by watching a person do it.
+Percy, short for Perseverance, is a simulated robot arm that will learn a pick-and-place task by watching a person do it.
 
 The plan: control a Franka Panda arm in MuJoCo with a bare hand through a webcam, record a few demonstrations, train a small behavior cloning policy on them, and measure how well it places cubes it has never seen.
 
@@ -44,12 +44,12 @@ Every action is a small hand movement in x, y and z plus open or close, at 20 Hz
 
 The arm's position servos would trail a moving target by about 20 mm at 0.2 m/s. Velocity feedforward brings that below 1 mm, and a regression test keeps it there.
 
-A scripted pick-and-place in `understudy/scripted.py` checks that the task can be solved. It reads the cube position directly and is a test tool, not a result.
+A scripted pick-and-place in `percy/scripted.py` checks that the task can be solved. It reads the cube position directly and is a test tool, not a result.
 
 ## Layout
 
     configs/default.yaml   all settings
-    understudy/            scene, controller, environment, demo files, hand and depth input
+    percy/                 scene, controller, environment, demo files, hand and depth input
     scripts/               things to run
     tests/                 automated checks
     docs/                  measurements and release notes

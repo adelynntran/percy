@@ -13,7 +13,7 @@ import glfw
 import mujoco
 import numpy as np
 
-from understudy.env import PickPlaceEnv
+from percy.env import PickPlaceEnv
 
 # name: (azimuth, elevation, distance, lookat)
 CAMERAS = {
@@ -26,7 +26,7 @@ CAMERAS = {
 class SimWindow:
     FPS = 60
 
-    def __init__(self, env: PickPlaceEnv, title: str = "Understudy", size=(1280, 800)):
+    def __init__(self, env: PickPlaceEnv, title: str = "Percy", size=(1280, 800)):
         self.env = env
         if not glfw.init():
             raise RuntimeError("could not initialise GLFW (is a display available?)")

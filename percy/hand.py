@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from understudy.config import ROOT
+from percy.config import ROOT
 
 HAND_MODEL = ROOT / "assets" / "hand_landmarker.task"
 WRIST, INDEX_MCP, MIDDLE_MCP, PINKY_MCP = 0, 5, 9, 17  # MCP = knuckle

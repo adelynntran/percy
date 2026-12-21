@@ -13,11 +13,11 @@ from pathlib import Path
 
 import numpy as np
 
-from understudy.camera import HandFrame
-from understudy.config import Config
-from understudy.depth import DepthControl
-from understudy.filters import OneEuroFilter, SampleBuffer
-from understudy.hand import hand_size, palm_center, pinch_ratio
+from percy.camera import HandFrame
+from percy.config import Config
+from percy.depth import DepthControl
+from percy.filters import OneEuroFilter, SampleBuffer
+from percy.hand import hand_size, palm_center, pinch_ratio
 
 
 @dataclass

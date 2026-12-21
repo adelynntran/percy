@@ -6,9 +6,9 @@ from collections.abc import Callable
 import mujoco
 import numpy as np
 
-from understudy.config import Config
-from understudy.controller import EEController
-from understudy.scene import (
+from percy.config import Config
+from percy.controller import EEController
+from percy.scene import (
     ARM_ACTUATORS, FINGER_JOINTS, GRIPPER_ACTUATOR, GRIPPER_CLOSED, GRIPPER_OPEN, build_model,
 )
 

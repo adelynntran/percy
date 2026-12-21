@@ -11,9 +11,9 @@ import argparse
 import glfw
 import numpy as np
 
-from understudy.config import DEFAULT_CONFIG, load_config
-from understudy.env import PickPlaceEnv
-from understudy.window import SimWindow
+from percy.config import DEFAULT_CONFIG, load_config
+from percy.env import PickPlaceEnv
+from percy.window import SimWindow
 
 HELP = [
     ("Arrows", "move left / right / away / closer"),
@@ -65,7 +65,7 @@ def main() -> None:
     seed, closed = args.seed, False
     env.reset(seed)
 
-    with SimWindow(env, "Understudy: keyboard control") as window:
+    with SimWindow(env, "Percy: keyboard control") as window:
         while window.is_open():
             for key in window.pop_presses():
                 if key == glfw.KEY_Q:

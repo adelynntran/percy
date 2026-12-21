@@ -4,9 +4,9 @@ import sys
 import numpy as np
 import pytest
 
-from understudy.config import ROOT, load_config
-from understudy.depth_noise import NOT_MEASURED, BadRecording, Recording, analyse, render
-from understudy.hand import SIZE_METRICS
+from percy.config import ROOT, load_config
+from percy.depth_noise import NOT_MEASURED, BadRecording, Recording, analyse, render
+from percy.hand import SIZE_METRICS
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import measure_depth_noise as tool  # noqa: E402

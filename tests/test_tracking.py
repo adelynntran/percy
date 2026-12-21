@@ -2,8 +2,8 @@
 import numpy as np
 import pytest
 
-from understudy.config import load_config
-from understudy.env import PickPlaceEnv
+from percy.config import load_config
+from percy.env import PickPlaceEnv
 
 SPEED, DISTANCE = 0.2, 0.15  # m/s, m
 MAX_LAG_WITH_FEEDFORWARD = 0.001  # m. Measured 0.31 to 0.34 mm; about 20 mm without.

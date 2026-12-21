@@ -3,12 +3,12 @@ import json
 import numpy as np
 import pytest
 
-from understudy.config import load_config
-from understudy.demos import (
+from percy.config import load_config
+from percy.demos import (
     Episode, EpisodeMeta, EpisodeRecorder, episode_paths, load_episode, save_episode,
 )
-from understudy.env import OBSERVATION_DIM, OBSERVATION_LAYOUT, PickPlaceEnv
-from understudy.scripted import ScriptedPickPlace
+from percy.env import OBSERVATION_DIM, OBSERVATION_LAYOUT, PickPlaceEnv
+from percy.scripted import ScriptedPickPlace
 
 SEED = 3
 

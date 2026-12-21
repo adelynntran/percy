@@ -2,9 +2,9 @@ import mujoco
 import numpy as np
 import pytest
 
-from understudy.config import load_config
-from understudy.controller import orientation_error
-from understudy.env import START_POS, PickPlaceEnv
+from percy.config import load_config
+from percy.controller import orientation_error
+from percy.env import START_POS, PickPlaceEnv
 
 
 @pytest.fixture(scope="module")

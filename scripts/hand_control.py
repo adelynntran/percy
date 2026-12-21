@@ -18,15 +18,15 @@ from collections import deque
 import glfw
 import numpy as np
 
-from understudy.camera import HandCamera
-from understudy.config import DEFAULT_CONFIG, ROOT, load_config
-from understudy.env import PickPlaceEnv
-from understudy.gestures import PeaceSignToggle
-from understudy.hand import SIZE_METRICS
-from understudy.teleop import (
+from percy.camera import HandCamera
+from percy.config import DEFAULT_CONFIG, ROOT, load_config
+from percy.env import PickPlaceEnv
+from percy.gestures import PeaceSignToggle
+from percy.hand import SIZE_METRICS
+from percy.teleop import (
     Calibration, HandTeleop, hand_position, load_profile, save_profile,
 )
-from understudy.window import SimWindow
+from percy.window import SimWindow
 
 CALIBRATION_FILE = ROOT / "runs" / "calibration.json"
 SESSION_FILE = ROOT / "runs" / "last_session.npz"
@@ -255,7 +255,7 @@ def main() -> None:
     parser.add_argument("--camera", type=int, default=0)
     args = parser.parse_args()
     env = PickPlaceEnv(load_config(args.config))
-    with HandCamera(args.camera) as camera, SimWindow(env, "Understudy: hand control") as window:
+    with HandCamera(args.camera) as camera, SimWindow(env, "Percy: hand control") as window:
         app = HandControlApp(env, window, camera, args.seed)
         try:
             while window.is_open() and app.tick():

@@ -2,8 +2,8 @@
 import pytest
 from synthetic_hand import landmarks
 
-from understudy.camera import distinct_hands
-from understudy.gestures import PeaceSignToggle, is_peace_sign
+from percy.camera import distinct_hands
+from percy.gestures import PeaceSignToggle, is_peace_sign
 
 FPS = 30
 OPEN, PEACE = landmarks(0.5), landmarks(0.5, peace=True)

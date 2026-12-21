@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 from synthetic_hand import landmarks
 
-from understudy.camera import HandCamera, HandFrame
-from understudy.config import ROOT, load_config
-from understudy.env import PickPlaceEnv
-from understudy.hand import pinch_ratio
-from understudy.teleop import (
+from percy.camera import HandCamera, HandFrame
+from percy.config import ROOT, load_config
+from percy.env import PickPlaceEnv
+from percy.hand import pinch_ratio
+from percy.teleop import (
     Calibration, HandProfile, HandTeleop, PinchDetector, load_profile, save_profile,
 )
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 import mujoco
 import numpy as np
 
-from understudy.config import ROOT, Config
+from percy.config import ROOT, Config
 
 PANDA_XML = ROOT / "assets" / "franka_emika_panda" / "panda.xml"
 ARM_JOINTS = [f"joint{i}" for i in range(1, 8)]
@@ -29,7 +29,7 @@ def build_model(cfg: Config) -> mujoco.MjModel:
             f"{PANDA_XML} not found. Run: uv run python scripts/fetch_assets.py"
         )
     spec = mujoco.MjSpec.from_file(str(PANDA_XML))
-    spec.modelname = "understudy"
+    spec.modelname = "percy"
     spec.option.timestep = cfg.sim.timestep
     # Elliptic friction cones and a high impratio stop a held cube from slowly creeping.
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC

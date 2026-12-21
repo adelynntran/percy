@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from understudy.hand import HAND_MODEL, HandTracker
+from percy.hand import HAND_MODEL, HandTracker
 
 
 @pytest.mark.skipif(not HAND_MODEL.exists(), reason="run scripts/fetch_assets.py first")
