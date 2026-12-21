@@ -15,6 +15,21 @@ from understudy.scene import (
 START_POS = np.array([0.45, 0.0, 0.25])
 FINGER_BODIES = ("left_finger", "right_finger")
 
+# Name and size of each block in the observation vector, in order.
+OBSERVATION_LAYOUT = {
+    "joint_pos": 7,
+    "joint_vel": 7,
+    "gripper_width": 1,
+    "ee_pos": 3,
+    "ee_target": 3,  # the controller's target, which actions move. Without it the state is hidden.
+    "cube_pos": 3,
+    "cube_quat": 4,
+    "target_pos": 3,
+    "cube_minus_ee": 3,
+    "target_minus_cube": 3,
+}
+OBSERVATION_DIM = sum(OBSERVATION_LAYOUT.values())
+
 
 class PickPlaceEnv:
     """Action: [dx, dy, dz, grip]. Deltas are metres per control step in the world frame.
@@ -63,6 +78,16 @@ class PickPlaceEnv:
     def gripper_width(self) -> float:
         """Distance between the fingers: 0 (shut) to 0.08 m (open)."""
         return float(self.data.qpos[self._finger_qadr].sum())
+
+    def observation(self) -> np.ndarray:
+        """State vector described by OBSERVATION_LAYOUT."""
+        d, ctl = self.data, self.controller
+        ee, cube, target = self.ee_pos, self.cube_pos, self.target_pos
+        return np.concatenate([
+            d.qpos[ctl.qadr], d.qvel[ctl.dadr], [self.gripper_width],
+            ee, ctl.x_target, cube, d.qpos[self._cube_qadr + 3:self._cube_qadr + 7], target,
+            cube - ee, target - cube,
+        ])
 
     def cube_touched_by_gripper(self) -> bool:
         for c in self.data.contact[: self.data.ncon]:
