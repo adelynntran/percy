@@ -43,7 +43,7 @@ depth:                     # forward/back control from apparent hand size
   max_speed: 0.3           # m/s
   key_speed: 0.2           # m/s
   hand_timeout: 0.25       # seconds without a detection before the hand counts as lost
-  # One Euro filter. Untuned starting values: revisit after measuring real noise.
+  # One Euro filter, chosen from the recording behind docs/depth_noise.md.
   min_cutoff: 1.0          # Hz. Lower removes more jitter when still.
-  beta: 10.0               # higher reduces lag when moving
+  beta: 20.0               # higher reduces lag when moving
   derivative_cutoff: 1.0   # Hz

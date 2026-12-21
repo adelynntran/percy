@@ -13,8 +13,8 @@ This is work in progress. There is no trained policy yet.
 | Scene: Panda, table, cube, target zone | works |
 | Damped least-squares IK controller, driven by keyboard | works |
 | Demonstration file format (`.npz`, one file per episode) | works, no demonstrations recorded yet |
-| Forward/back control from apparent hand size, with keyboard fallback | tested on synthetic hands only, not connected to the arm yet |
-| Depth noise at a real webcam | [not measured yet](docs/depth_noise.md) |
+| Forward/back control from apparent hand size, with keyboard fallback | works on synthetic hands and a recorded real one, not connected to the arm yet |
+| Depth noise at a real webcam | [measured](docs/depth_noise.md), one person and one camera |
 | Left/right and up/down hand control, pinch gripper, clutch | not started |
 | Behavior cloning, autonomous rollouts, evaluation | not started |
 
