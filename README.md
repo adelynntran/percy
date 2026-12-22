@@ -60,6 +60,10 @@ The checkpoint also stores the input normalization, the recording settings, the 
 
 The network predicts the next 8 actions (0.4 s) and carries them out before looking again. Predicting one action at a time (`chunk: 1` in the config) often froze above the cube or carried it past the target. The validation loss did not show this, so judge a policy by its successes, not its loss.
 
+To see where on the table it works, draw a map from several training runs on the same demonstrations. It writes a picture and a CSV with every try, sorts the failures, and checks whether the pattern is more than chance:
+
+    uv run python scripts/map_policy.py runs/bc_human_21_s*.pt
+
 To test the pipeline without a person, use scripted demonstrations. They are kept in their own folder and marked as scripted, and human and scripted ones cannot be mixed:
 
     uv run python scripts/make_scripted_demos.py --count 50

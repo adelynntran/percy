@@ -13,17 +13,17 @@ HOLD_STEPS = CollectApp.HOLD_STEPS  # success must last as long as it had to whe
 
 
 class Attempt:
-    """One try at the task from one cube position."""
+    """One try at the task from one cube position, given by a seed or by cube_xy."""
 
-    def __init__(self, env: PickPlaceEnv, policy: BCPolicy, seed: int,
-                 max_seconds: float = MAX_SECONDS):
+    def __init__(self, env: PickPlaceEnv, policy: BCPolicy, seed: int | None,
+                 max_seconds: float = MAX_SECONDS, cube_xy=None):
         self.env, self.policy, self.seed = env, policy, seed
         self.max_steps = round(max_seconds / env.dt)
         self.steps = self._success_steps = 0
         self._plan: list = []  # actions left from the policy's last look at the scene
         self.last_action = None
         self.result: str | None = None  # "success" or "timeout" once it is over
-        env.reset(seed)
+        env.reset(seed, cube_xy)
 
     @property
     def seconds(self) -> float:
