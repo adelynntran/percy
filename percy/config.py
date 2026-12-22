@@ -71,6 +71,7 @@ class DepthConfig:
     gain: float
     max_speed: float
     key_speed: float
+    hold: float
     hand_timeout: float
     min_cutoff: float
     beta: float

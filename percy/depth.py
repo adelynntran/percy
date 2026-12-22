@@ -8,7 +8,9 @@ turns "10% bigger" into the same step at any distance and for any hand:
 Moving your hand closer to the webcam brings the robot's hand closer too, to the near edge of the
 table. Moving it back sends the robot's hand back, towards its own base.
 
-Tilting the hand also changes its apparent size, and this cannot be told apart from depth.
+Tilting the hand also changes its apparent size, and this cannot be told apart from depth. Two
+things keep such changes from moving the arm: those smaller than a hold zone are ignored, and the
+hand is not read while the fingers are closing or opening.
 """
 from __future__ import annotations
 
@@ -65,11 +67,12 @@ class DepthControl:
         self._buffer.add(t, self.log_size)
         self._seen_at = t
 
-    def step(self, t: float, dt: float, engaged: bool, key: int = 0) -> float:
+    def step(self, t: float, dt: float, engaged: bool, key: int = 0,
+             frozen: bool = False) -> float:
         """Metres to move away from the user in this control step.
 
         key is +1 (away), -1 (closer) or 0. A held key always wins over the hand, and the hand
-        takes over again from wherever it is, without a jump.
+        takes over again from wherever it is, without a jump. frozen ignores the hand the same way.
         """
         if not engaged:
             self._release()
@@ -77,7 +80,7 @@ class DepthControl:
         if key or self.source == "keys":
             self._release()
             return key * self.cfg.key_speed * dt
-        if not self.hand_visible(t):
+        if frozen or not self.hand_visible(t):
             self._release()
             return 0.0
         log_size = float(self._buffer.at(t - self.cfg.read_delay)[0])
@@ -85,6 +88,8 @@ class DepthControl:
             self._anchor, self._moved = log_size, 0.0
             return 0.0
         wanted = -self.cfg.gain * (log_size - self._anchor) - self._moved
+        # The arm trails the hand by the hold zone, so small wobbles never reach it.
+        wanted = math.copysign(max(abs(wanted) - self.cfg.hold, 0.0), wanted)
         limit = self.cfg.max_speed * dt
         delta = max(-limit, min(limit, wanted))
         self._moved += delta

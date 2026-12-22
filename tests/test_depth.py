@@ -45,7 +45,7 @@ def test_size_is_inverse_to_distance_and_ignores_roll_and_pinch(metric):
 
 @pytest.mark.parametrize("metric", SIZE_METRICS)
 def test_hand_towards_camera_brings_the_robot_closer_by_gain_times_log_ratio(metric):
-    rig = Rig(metric=metric)
+    rig = Rig(metric=metric, hold=0.0)
     rig.run(0.5)
     rig.run(0.4, seconds=5)
     assert rig.position == pytest.approx(-rig.cfg.gain * math.log(0.5 / 0.4), rel=1e-3)
@@ -61,6 +61,17 @@ def test_tilting_the_hand_barely_moves_the_robot():
         tilted = centre + (flat - centre) * squash
         change = math.log(hand_size(tilted, "palm_max") / hand_size(flat, "palm_max"))
         assert abs(change) < 0.02
+
+
+def test_small_wobbles_do_not_move_the_arm_but_a_real_move_does():
+    rig = Rig()
+    rig.run(0.5)
+    wobble = 0.8 * rig.cfg.hold / rig.cfg.gain
+    for sign in (1, -1, 1, -1):
+        assert not rig.run(0.5 * math.exp(sign * wobble), seconds=0.5).any()
+    rig.run(0.4, seconds=5)
+    moved = rig.cfg.gain * math.log(0.5 / 0.4) - rig.cfg.hold
+    assert rig.position == pytest.approx(-moved, rel=1e-2)
 
 
 def test_speed_limit():
@@ -86,7 +97,7 @@ def test_losing_the_hand_stops_and_does_not_jump_on_return():
 
 
 def test_brief_dropout_keeps_the_reference():
-    rig = Rig()
+    rig = Rig(hold=0.0)
     rig.run(0.5)
     rig.run(None, seconds=0.1)
     rig.run(0.4, seconds=5)

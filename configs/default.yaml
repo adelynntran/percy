@@ -39,7 +39,7 @@ teleop:
                            # stays inside controller.max_delta, so no hand motion is lost.
   sensitivity: 0.5         # share of the workspace that one comfortable hand sweep covers
   vertical_sensitivity: 1.0  # same, up/down
-  depth_sensitivity: 1.0     # same, forward/back
+  depth_sensitivity: 0.6     # same, forward/back. Lower, because hand size is a shakier signal.
   lateral_gain: 0.7        # metres per image height of hand motion, until calibrated
   vertical_gain: 0.7       # same, up/down
   position_min_cutoff: 0.5 # One Euro filter for left/right and up/down
@@ -54,6 +54,7 @@ depth:                     # forward/back control from apparent hand size
   gain: 0.9                # metres of robot motion per unit of ln(hand size), until calibrated
   max_speed: 0.3           # m/s
   key_speed: 0.2           # m/s
+  hold: 0.01               # m. The arm ignores forward/back changes smaller than this.
   hand_timeout: 0.25       # seconds without a detection before the hand counts as lost
   # One Euro filter. Slower than docs/depth_noise.md alone suggests, because the arm's
   # feedforward turns fast hand jitter into visible shaking.

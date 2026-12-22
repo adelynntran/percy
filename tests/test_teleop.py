@@ -136,6 +136,22 @@ def test_repositioning_with_an_open_hand_does_not_drop_the_cube():
     assert not tele.gripper_closed
 
 
+@pytest.mark.parametrize("before, after", [(0.0, 1.0), (1.0, 0.0)])
+def test_the_arm_stays_put_forward_and_back_while_the_fingers_move(before, after):
+    """A real hand looks larger or smaller as it pinches, which is not depth."""
+    rig = Rig()
+    rig.run(pinch=before)
+    assert np.abs(rig.run(seconds=1.5, pinch=after, distance=0.45)[:, 1]).max() < 1e-9
+    assert rig.run(seconds=2.0, pinch=after, distance=0.38)[:, 1].sum() < -0.02  # then it works
+
+
+def test_sideways_motion_continues_while_the_fingers_move():
+    rig = Rig()
+    rig.run()
+    moved = rig.run(seconds=0.3, pinch=1.0, right=0.05)
+    assert moved[:, 0].sum() > 0.01
+
+
 def test_a_pinch_made_before_engaging_still_grips():
     rig = Rig()
     rig.run(seconds=0.5, pinch=1.0, engaged=False)

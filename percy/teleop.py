@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections import deque
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -72,6 +73,36 @@ class PinchDetector:
             self.closed, self._changing_since = not self.closed, None
 
 
+class FingerMotion:
+    """Notices the fingers closing or opening, which also changes how large the hand looks."""
+
+    WINDOW = 0.15       # s
+    MIN_CHANGE = 0.35   # share of the way from pinched to open, within the window
+    SETTLE = 0.20       # s to wait after the last such change
+
+    def __init__(self, pinched: float, opened: float):
+        self._threshold = self.MIN_CHANGE * (opened - pinched)
+        self._recent: deque[tuple[float, float]] = deque()
+        self._until = -math.inf
+
+    def clear(self) -> None:
+        self._recent.clear()
+        self._until = -math.inf
+
+    def update(self, ratio: float, t: float) -> None:
+        if not math.isfinite(ratio):
+            return
+        self._recent.append((t, ratio))
+        while t - self._recent[0][0] > self.WINDOW:
+            self._recent.popleft()
+        ratios = [r for _, r in self._recent]
+        if max(ratios) - min(ratios) > self._threshold:
+            self._until = t + self.SETTLE
+
+    def moving(self, t: float) -> bool:
+        return t < self._until
+
+
 class HandTeleop:
     """Call observe() for each camera frame and step() for each control step."""
 
@@ -86,6 +117,7 @@ class HandTeleop:
             for _ in range(2)
         ]
         self.pinch = PinchDetector(self.profile.pinch_close, self.profile.pinch_open)
+        self.fingers = FingerMotion(self.profile.pinched, self.profile.opened)
         self.gripper_closed = False
         self._positions = SampleBuffer()  # (right, up) in image heights
         self.pinch_value = math.nan
@@ -98,6 +130,7 @@ class HandTeleop:
         self.profile = profile
         self.depth.cfg.gain = profile.depth
         self.pinch = PinchDetector(profile.pinch_close, profile.pinch_open)
+        self.fingers = FingerMotion(profile.pinched, profile.opened)
         self.release()
 
     def release(self) -> None:
@@ -126,6 +159,7 @@ class HandTeleop:
             for f in self._filters:
                 f.reset()
             self._positions.clear()
+            self.fingers.clear()
             self._anchor = None
             self._engaged = False  # so that a hand returning open does not drop the cube
         self.depth.observe(hand_size(frame.landmarks, self.depth.cfg.metric), frame.t)
@@ -136,6 +170,7 @@ class HandTeleop:
             return
         self.pinch_value = pinch_ratio(frame.landmarks)
         self.pinch.update(self.pinch_value, frame.t)
+        self.fingers.update(self.pinch_value, frame.t)
         if not self._engaged:
             self.pinch.settle()
 
@@ -151,7 +186,7 @@ class HandTeleop:
                 self.gripper_closed = False
         self._pinch_seen = self.pinch.closed
         self._engaged = engaged
-        away = self.depth.step(t, dt, engaged, depth_key)
+        away = self.depth.step(t, dt, engaged, depth_key, frozen=self.fingers.moving(t))
         if not engaged or not self.depth.hand_visible(t):
             self._anchor = None
             return np.array([0.0, away, 0.0])
