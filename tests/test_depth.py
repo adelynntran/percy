@@ -44,17 +44,17 @@ def test_size_is_inverse_to_distance_and_ignores_roll_and_pinch(metric):
 
 
 @pytest.mark.parametrize("metric", SIZE_METRICS)
-def test_hand_towards_screen_moves_away_by_gain_times_log_ratio(metric):
+def test_hand_towards_camera_brings_the_robot_closer_by_gain_times_log_ratio(metric):
     rig = Rig(metric=metric)
     rig.run(0.5)
     rig.run(0.4, seconds=5)
-    assert rig.position == pytest.approx(rig.cfg.gain * math.log(0.5 / 0.4), rel=1e-3)
+    assert rig.position == pytest.approx(-rig.cfg.gain * math.log(0.5 / 0.4), rel=1e-3)
     rig.run(0.5, seconds=5)
     assert rig.position == pytest.approx(0.0, abs=1e-3)
 
 
 def test_tilting_the_hand_barely_moves_the_robot():
-    """Reaching forwards tips the hand, which must not read as moving away."""
+    """Reaching forwards tips the hand, which must not read as forward/back motion."""
     flat = landmarks(0.5)
     centre = flat.mean(axis=0)
     for squash in ([1.0, 0.75], [0.75, 1.0]):  # tipped forwards, turned sideways
@@ -67,7 +67,7 @@ def test_speed_limit():
     rig = Rig()
     rig.run(0.6)
     moves = rig.run(0.3)
-    assert moves.max() == pytest.approx(rig.cfg.max_speed * DT)
+    assert moves.min() == pytest.approx(-rig.cfg.max_speed * DT)
 
 
 def test_clutch_lets_the_hand_reposition():
@@ -90,7 +90,7 @@ def test_brief_dropout_keeps_the_reference():
     rig.run(0.5)
     rig.run(None, seconds=0.1)
     rig.run(0.4, seconds=5)
-    assert rig.position == pytest.approx(rig.cfg.gain * math.log(0.5 / 0.4), rel=1e-3)
+    assert rig.position == pytest.approx(-rig.cfg.gain * math.log(0.5 / 0.4), rel=1e-3)
 
 
 @pytest.mark.parametrize("distance", [None, 0.5])
@@ -115,7 +115,7 @@ def test_keys_mode_ignores_the_hand_and_keys_need_the_clutch():
     assert not rig.run(0.3, engaged=False, key=1).any()
     assert rig.control.toggle_source() == "hand"
     rig.run(0.3)
-    assert rig.run(0.25).sum() > 0
+    assert rig.run(0.25).sum() < 0
 
 
 @pytest.mark.parametrize("size", [0.0, -1.0, float("nan"), float("inf")])

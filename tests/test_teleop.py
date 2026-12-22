@@ -222,7 +222,7 @@ class Person:
     """Looks at the robot, moves a noisy hand to correct what they see, and re-centres the
     hand with the clutch when it leaves its comfortable range."""
 
-    COMFORT = np.array([0.12, 0.08, 0.08])  # right, towards the screen, up
+    COMFORT = np.array([0.12, 0.08, 0.08])  # right, away from the camera, up
 
     def __init__(self, env):
         self.env, self.hand = env, np.zeros(3)
@@ -263,7 +263,7 @@ def test_simulated_person_completes_the_task_through_the_hand_pipeline(seed):
         (right, forward, up), pinch, engaged = person.act()
         clutch_uses += engaged and not was_engaged
         was_engaged = engaged
-        move = rig.step(distance=0.5 - forward, right=right, up=up, pinch=pinch, engaged=engaged)
+        move = rig.step(distance=0.5 + forward, right=right, up=up, pinch=pinch, engaged=engaged)
         env.step(np.array([-move[1], move[0], move[2], float(rig.teleop.gripper_closed)]))
         if env.is_success():
             break
@@ -386,15 +386,15 @@ def test_app_calibrates_then_follows_then_quits(tmp_path, monkeypatch):
         app.tick()
     assert not app.following
 
-    def show_peace_sign(seconds=0.6):
-        hand["peace"] = True
+    def show_thumbs_up(seconds=0.6):
+        hand["thumbs_up"] = True
         for _ in range(round(seconds / DT)):
             app.tick()
-        hand["peace"] = False
+        hand["thumbs_up"] = False
         for _ in range(12):
             app.tick()
 
-    show_peace_sign()
+    show_thumbs_up()
     assert app.following
     before = env.ee_pos
     hand.update(right=0.05)
@@ -419,13 +419,13 @@ def test_app_calibrates_then_follows_then_quits(tmp_path, monkeypatch):
         app.tick()
     assert np.linalg.norm(env.ee_pos - before) < 0.003  # no jump afterwards
 
-    # Stopping with a peace sign must not drop what the gripper holds.
+    # Stopping with a thumbs-up must not drop what the gripper holds.
     hand.update(pinch=1.0)
     for _ in range(10):
         app.tick()
     assert app.teleop.gripper_closed
     hand.update(pinch=0.0)
-    show_peace_sign()
+    show_thumbs_up()
     assert not app.following and app.teleop.gripper_closed
     before = env.ee_pos
     hand.update(right=0.1)

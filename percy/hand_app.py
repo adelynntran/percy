@@ -8,7 +8,7 @@ import glfw
 import numpy as np
 
 from percy.config import ROOT
-from percy.gestures import PeaceSignToggle
+from percy.gestures import ThumbsUpToggle
 from percy.hand import SIZE_METRICS
 from percy.teleop import (
     Calibration, HandTeleop, hand_position, load_profile, save_profile,
@@ -17,11 +17,11 @@ from percy.teleop import (
 CALIBRATION_FILE = ROOT / "runs" / "calibration.json"
 SESSION_FILE = ROOT / "runs" / "last_session.npz"
 HELP = [
-    ("Peace or SPACE", "start / stop following"),
+    ("Thumb up or SPACE", "start / stop following"),
     ("Pinch or G", "gripper"),
     ("F / V", "away / closer by keyboard"),
     ("T", "depth from hand or keys only"),
-    ("K", "calibrate"),
+    ("K", "redo calibration"),
     ("R", "new episode"),
     ("C", "change camera"),
     ("Q", "quit"),
@@ -38,8 +38,8 @@ class HandControlApp:
         self.env, self.window, self.camera, self.seed = env, window, camera, seed
         self.calibration_file = calibration_file
         self.teleop = HandTeleop(env.cfg)
-        self.sign = PeaceSignToggle()
-        self.following = False  # the clutch, toggled by a peace sign or SPACE
+        self.sign = ThumbsUpToggle()
+        self.following = False  # the clutch, toggled by a thumbs-up or SPACE
         self._sign_visible = False
         self._two_hands = False
         self._away_speed = 0.0  # m/s, smoothed, for the display
@@ -113,7 +113,7 @@ class HandControlApp:
         if self._two_hands:
             self.teleop.forget_hand()
         else:
-            # A peace sign spreads thumb and index finger, which looks like letting go.
+            # A thumbs-up moves the thumb off the index finger, which looks like letting go.
             self.teleop.observe(frame, read_pinch=not self._sign_visible)
         tele = self.teleop
         gap = tele.pinch_value if frame.landmarks is not None else np.nan
@@ -125,7 +125,7 @@ class HandControlApp:
                           *self.env.ee_pos))
 
     def _pause_reason(self) -> str:
-        return "two hands" if self._two_hands else "peace sign" if self._sign_visible else ""
+        return "two hands" if self._two_hands else "thumb up" if self._sign_visible else ""
 
     def toggle_following(self) -> None:
         self.following = not self.following
@@ -146,7 +146,7 @@ class HandControlApp:
                 self.start_calibration()
             else:
                 self._calibration = None
-                self.note("Calibration skipped")
+                self.note("Calibration cancelled, nothing changed")
         elif self._calibration is not None:
             if key == glfw.KEY_SPACE and self._calibration_started is None:
                 self._calibration_started = time.perf_counter()

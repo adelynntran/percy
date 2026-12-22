@@ -15,7 +15,7 @@ This is work in progress. A first policy trained on 21 human demonstrations succ
 | Recording and replaying demonstrations (`.npz`, one file per episode) | works, 21 demonstrations recorded by hand so far; warns when the camera is slow |
 | Forward/back control from apparent hand size, with keyboard fallback | works |
 | Depth noise at a real webcam | [measured](docs/depth_noise.md), one person and one camera |
-| Full hand control: peace sign to start and stop, pinch gripper, calibration | works |
+| Full hand control: thumbs-up to start and stop, pinch gripper, calibration | works |
 | Behavior cloning and autonomous mode | works, first results on human demonstrations, window not checked yet |
 | Full evaluation | not started |
 

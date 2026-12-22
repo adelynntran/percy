@@ -1,13 +1,14 @@
-"""Peace-sign detection."""
+"""Thumbs-up detection."""
 from __future__ import annotations
 
 import numpy as np
 
-from percy.hand import WRIST, palm_center, reference_size
+from percy.hand import THUMB_TIP, WRIST, palm_center, reference_size
 
 # (middle joint, tip) of each finger
 INDEX, MIDDLE, RING, PINKY = (6, 8), (10, 12), (14, 16), (18, 20)
-EXTENDED, CURLED = 1.15, 1.0
+THUMB_BASE = 2
+CURLED = 1.0
 
 
 def hand_distance(a: np.ndarray, b: np.ndarray) -> float:
@@ -22,17 +23,22 @@ def _reach(p: np.ndarray, finger: tuple[int, int]) -> float:
     return float(tip / max(joint, 1e-6))
 
 
-def is_peace_sign(p: np.ndarray) -> bool:
-    """Index and middle finger stretched and spread, ring and little finger curled."""
-    spread = np.linalg.norm(p[INDEX[1]] - p[MIDDLE[1]]) / max(reference_size(p), 1e-6)
-    return bool(
-        min(_reach(p, INDEX), _reach(p, MIDDLE)) > EXTENDED
-        and max(_reach(p, RING), _reach(p, PINKY)) < CURLED
-        and spread > 0.2
-    )
+def is_thumbs_up(p: np.ndarray) -> bool:
+    """Four fingers curled, and the thumb pointing up, above the hand and clear of it.
+
+    The last two conditions tell it from a fist and from a pinch with curled fingers."""
+    if max(_reach(p, finger) for finger in (INDEX, MIDDLE, RING, PINKY)) >= CURLED:
+        return False
+    size = max(reference_size(p), 1e-6)
+    thumb = p[THUMB_TIP] - p[THUMB_BASE]
+    fingers = p[5:]
+    upright = -thumb[1] > 0.7 * np.linalg.norm(thumb)  # within 45 degrees. Image y grows down.
+    above = (fingers[:, 1].min() - p[THUMB_TIP, 1]) / size
+    clear = np.linalg.norm(fingers - p[THUMB_TIP], axis=1).min() / size
+    return bool(upright and above > 0.25 and clear > 0.4)
 
 
-class PeaceSignToggle:
+class ThumbsUpToggle:
     """Fires once per sign: it must be held briefly, then taken down before it can fire again."""
 
     HOLD = 0.3       # s
@@ -49,7 +55,7 @@ class PeaceSignToggle:
 
     def update(self, hands: list[np.ndarray], t: float) -> bool:
         """Feed every camera frame. Either hand may show the sign."""
-        if any(is_peace_sign(hand) for hand in hands):
+        if any(is_thumbs_up(hand) for hand in hands):
             if not self.visible(t):
                 self._since = t
             if t - self._last_seen > self.REARM:

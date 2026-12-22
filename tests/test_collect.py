@@ -56,7 +56,7 @@ class Session:
         person = Person(self.env)
         for _ in range(1200):
             (right, forward, up), pinch, engaged = person.act()
-            self.hand = dict(distance=0.5 - forward, right=right, up=up, pinch=pinch)
+            self.hand = dict(distance=0.5 + forward, right=right, up=up, pinch=pinch)
             if engaged != self.app.following:
                 self.window.presses.append(glfw.KEY_SPACE)
             self.app.tick()

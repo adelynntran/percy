@@ -3,10 +3,10 @@
 A hand of real length L at distance Z appears f * L / Z pixels long. Taking the logarithm
 turns "10% bigger" into the same step at any distance and for any hand:
 
-    forward motion = gain * ln(size / size when the clutch engaged)
+    motion towards the user = gain * ln(size / size when the clutch engaged)
 
-Positive means "away from the user": moving your hand towards the screen makes it look bigger
-to the webcam and pushes the robot's hand deeper into the scene.
+Moving your hand closer to the webcam brings the robot's hand closer too, to the near edge of the
+table. Moving it back sends the robot's hand back, towards its own base.
 
 Tilting the hand also changes its apparent size, and this cannot be told apart from depth.
 """
@@ -84,7 +84,7 @@ class DepthControl:
         if self._anchor is None:
             self._anchor, self._moved = log_size, 0.0
             return 0.0
-        wanted = self.cfg.gain * (log_size - self._anchor) - self._moved
+        wanted = -self.cfg.gain * (log_size - self._anchor) - self._moved
         limit = self.cfg.max_speed * dt
         delta = max(-limit, min(limit, wanted))
         self._moved += delta

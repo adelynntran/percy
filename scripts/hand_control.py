@@ -2,7 +2,7 @@
 
     uv run python scripts/hand_control.py
 
-Show a peace sign (or tap SPACE) to start: once you take it down, the robot copies your hand.
+Show a thumbs-up (or tap SPACE) to start: once you take it down, the robot copies your hand.
 Show it again to stop, for example to bring your hand back to a comfortable place. The arm waits
 while the sign or a second hand is visible. Pinch thumb and index finger to grip.
 
