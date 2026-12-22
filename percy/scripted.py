@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from percy.demos import Episode, EpisodeMeta, EpisodeRecorder, recording_settings
 from percy.env import PickPlaceEnv
 
 
@@ -52,3 +53,24 @@ def run_scripted_episode(env: PickPlaceEnv, seed: int, max_steps: int = 400) -> 
         if env.is_success():
             return True
     return False
+
+
+def record_scripted_episode(env: PickPlaceEnv, seed: int, hold_steps: int = 10,
+                            max_steps: int = 400) -> Episode:
+    """A demonstration in the same format as a person's, marked as scripted. Like a person's, it
+    ends once success has lasted hold_steps."""
+    env.reset(seed)
+    expert, recorder, held = ScriptedPickPlace(env), EpisodeRecorder(), 0
+    while held < hold_steps:
+        if len(recorder) >= max_steps:
+            raise RuntimeError(f"the script did not finish seed {seed}")
+        action = expert.act()
+        recorder.add(env.observation(), action, env.data.time)
+        env.step(action)
+        held = held + 1 if env.is_success() else 0
+    start = recorder.first_observation("cube_pos", "cube_quat")
+    return recorder.finish(EpisodeMeta(
+        seed=seed, cube_start_pose=start.tolist(), success=True,
+        control_hz=env.cfg.sim.control_hz, source="scripted",
+        settings=recording_settings(env.cfg),
+    ))

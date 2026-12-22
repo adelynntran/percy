@@ -79,6 +79,17 @@ class DepthConfig:
 
 
 @dataclass
+class TrainingConfig:
+    hidden: list[int]
+    chunk: int
+    learning_rate: float
+    weight_decay: float
+    batch_size: int
+    steps: int
+    validation_fraction: float
+
+
+@dataclass
 class Config:
     sim: SimConfig
     scene: SceneConfig
@@ -86,6 +97,7 @@ class Config:
     task: TaskConfig
     teleop: TeleopConfig
     depth: DepthConfig
+    training: TrainingConfig
 
 
 _SECTIONS = {
@@ -95,6 +107,7 @@ _SECTIONS = {
     "task": TaskConfig,
     "teleop": TeleopConfig,
     "depth": DepthConfig,
+    "training": TrainingConfig,
 }
 
 

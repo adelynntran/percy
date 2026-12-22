@@ -6,17 +6,18 @@ The plan: control a Franka Panda arm in MuJoCo with a bare hand through a webcam
 
 ## Status
 
-This is work in progress. There is no trained policy yet.
+This is work in progress. A first policy trained on 21 human demonstrations succeeded in 34 of 100 tries from unseen cube positions (one training run, 120 s per try).
 
 | Part | State |
 |---|---|
 | Scene: Panda, table, cube, target zone | works |
 | Damped least-squares IK controller, driven by keyboard | works |
-| Demonstration file format (`.npz`, one file per episode) | works, no demonstrations recorded yet |
+| Recording and replaying demonstrations (`.npz`, one file per episode) | works, 21 demonstrations recorded by hand so far; warns when the camera is slow |
 | Forward/back control from apparent hand size, with keyboard fallback | works |
 | Depth noise at a real webcam | [measured](docs/depth_noise.md), one person and one camera |
 | Full hand control: peace sign to start and stop, pinch gripper, calibration | works |
-| Behavior cloning, autonomous rollouts, evaluation | not started |
+| Behavior cloning and autonomous mode | works, first results on human demonstrations, window not checked yet |
+| Full evaluation | not started |
 
 ## Setup
 
@@ -32,6 +33,11 @@ Developed and tested on macOS 15 with Apple silicon. Other platforms are unteste
 
     uv run python scripts/keyboard_control.py      # drive the arm
     uv run python scripts/hand_control.py          # drive it with your hand (webcam)
+    uv run python scripts/collect_demos.py         # record demonstrations with your hand
+    uv run python scripts/replay_demos.py          # check them by repeating them exactly
+    uv run python scripts/train_bc.py              # train the policy on them
+    uv run python scripts/check_policy.py runs/bc_human_20_s0.pt   # count successes, no window
+    uv run python scripts/run_policy.py runs/bc_human_20_s0.pt     # watch it drive, P to start
     uv run python scripts/measure_depth_noise.py   # webcam depth noise, writes docs/depth_noise.md
     uv run mjpython scripts/inspect_scene.py       # MuJoCo's own viewer, for debugging
     uv run pytest                                  # tests, no webcam needed
@@ -46,10 +52,27 @@ The arm's position servos would trail a moving target by about 20 mm at 0.2 m/s.
 
 A scripted pick-and-place in `percy/scripted.py` checks that the task can be solved. It reads the cube position directly and is a test tool, not a result.
 
+## Training and autonomous mode
+
+`train_bc.py` fits a small network (three hidden layers of 256) to the steps where the person was steering. It holds out a tenth of the demonstrations, whole episodes at a time, and writes `runs/bc_SOURCE_COUNT_sSEED.pt`. The count includes the held-out ones. Useful options are `--demos 10` to use a random 10 demonstrations and `--seed 1` for another training run.
+
+The checkpoint also stores the input normalization, the recording settings, the source of the demonstrations and the cube positions they used. Loading it with different settings fails, and so does testing on a cube position it was trained on. Recording counts cube positions up from 0, and testing starts at 10000.
+
+The network predicts the next 8 actions (0.4 s) and carries them out before looking again. Predicting one action at a time (`chunk: 1` in the config) often froze above the cube or carried it past the target. The validation loss did not show this, so judge a policy by its successes, not its loss.
+
+To test the pipeline without a person, use scripted demonstrations. They are kept in their own folder and marked as scripted, and human and scripted ones cannot be mixed:
+
+    uv run python scripts/make_scripted_demos.py --count 50
+    uv run python scripts/train_bc.py --dir data/scripted --demos 20
+    uv run python scripts/check_policy.py runs/bc_scripted_20_s0.pt --max-seconds 30
+
+On 20 scripted demonstrations, three training runs succeeded in 80, 73 and 55 of 100 tries from unseen cube positions, with 30 s per try. Tries get 120 s by default, because people are slower than the script. This only shows that the pipeline works. It says nothing yet about learning from a person.
+
 ## Layout
 
     configs/default.yaml   all settings
-    percy/                 scene, controller, environment, demo files, hand and depth input
+    percy/                 scene, controller, environment, demo files, hand and depth input,
+                           policy, training, rollouts
     scripts/               things to run
     tests/                 automated checks
     docs/                  measurements and release notes

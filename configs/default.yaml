@@ -62,3 +62,13 @@ depth:                     # forward/back control from apparent hand size
   derivative_cutoff: 1.0   # Hz
   read_delay: 0.055        # s. Read the hand this far in the past, so that there are always
                            # frames on both sides to interpolate between. Also used for x, y.
+
+training:                  # behavior cloning, see percy/train.py
+  hidden: [256, 256, 256]
+  chunk: 8                 # actions predicted at once and carried out before looking again.
+                           # 8 is 0.4 s. 1 is plain behavior cloning, which tends to freeze.
+  learning_rate: 0.001     # decays to zero along a cosine
+  weight_decay: 0.0001
+  batch_size: 256
+  steps: 5000
+  validation_fraction: 0.1 # share of the demonstrations held out, at least one
