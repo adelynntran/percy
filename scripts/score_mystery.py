@@ -10,8 +10,7 @@ import argparse
 from percy.config import load_config
 from percy.mystery.baseline import AverageOutcome
 from percy.mystery.data import Questions, Scaler, check_settings, load_touches
-from percy.mystery.predictor import load_predictors
-from percy.mystery.scoring import answer, report
+from percy.mystery.scoring import answer, compare_evidence, report
 
 SCORED = ("test", "heavy", "zero_gravity")
 
@@ -23,8 +22,11 @@ def main() -> None:
     cfg = load_config()
     try:
         check_settings(cfg)
-        predictors = None if args.baseline else load_predictors()
-    except (ValueError, NotImplementedError) as error:
+        predictors = None
+        if not args.baseline:
+            from percy.mystery.predictor import load_predictors
+            predictors = load_predictors()
+    except (ImportError, ValueError, NotImplementedError) as error:
         raise SystemExit(f"error: {error}")
     train = load_touches("train")
     scaler = Scaler.fit(train)
@@ -32,7 +34,8 @@ def main() -> None:
     baseline = {name: answer(trivial, name, scaler, cfg) for name in SCORED}
     answers = (baseline if predictors is None else
                {name: answer(predictors, name, scaler, cfg) for name in SCORED})
-    print(report(answers, baseline))
+    evidence = compare_evidence(predictors or trivial, "test", scaler, cfg)
+    print(report(answers, baseline, evidence))
 
 
 if __name__ == "__main__":

@@ -18,10 +18,13 @@ If step 1 fails, stop and rethink.
 
 ### Step 1, exactly
 
-`scripts/score_mystery.py` checks two things. These rules and the 0.3 were set before any predictor was trained.
+`scripts/score_mystery.py` checks three things. All three rules and the 0.3 were set before any predictor was trained. The second rule was added last, also before any training.
 
 1. **Skill.** On ordinary boxes the five predictors together have a smaller error than the trivial baseline, with the whole 95% interval on their side. Disagreement between bad predictors means nothing.
-2. **Warning.** On heavy boxes, the matched rank correlation between disagreement and error is at least 0.3, and its whole 95% interval is above 0.
+2. **Learning from touch.** Each ordinary box's sixth touch is asked twice, with its five earlier touches shown and with them hidden. The error is lower when they are shown, with the whole 95% interval on that side. The box and the answer are the same both times, so only the evidence differs. Without this rule, a network that ignores earlier touches could pass rule 1 by modelling strength better than the baseline does.
+3. **Warning.** On heavy boxes, the matched rank correlation between disagreement and error is at least 0.3, and its whole 95% interval is above 0.
+
+The score also prints the error on the same questions with the five touches taken from another box. This is not judged. If it is no worse than with the right box, the network uses nothing specific to the box.
 
 *Matched* means that a question is only compared with questions about the same kind of touch, after removing what strength and the number of earlier touches explain. Without this, step 1 is too easy: a hard shake causes more error and more disagreement than a gentle one, whatever the box. An early version of the score gave the trivial baseline +0.28 in zero gravity. The current one gives it 0.
 

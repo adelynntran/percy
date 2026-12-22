@@ -13,8 +13,9 @@ from percy.mystery import data
 from percy.mystery.baseline import AverageOutcome
 from percy.mystery.boxes import CHANNELS, KINDS, STEPS, Box, MysteryEnv, Touch, hand_motion
 from percy.mystery.data import Questions, Scaler, Touches, draw_box, load_touches, make_set
-from percy.mystery.predictor import OutcomePredictor, load_predictors
-from percy.mystery.scoring import Answers, answer, matched_correlation, report, with_interval
+from percy.mystery.scoring import (
+    Answers, Evidence, answer, compare_evidence, matched_correlation, report, with_interval,
+)
 
 NUDGE, LIFT, SHAKE = range(3)
 STILL = np.zeros(2)
@@ -226,15 +227,68 @@ def test_real_warnings_pass_and_wrong_ones_are_negative():
     assert matched_correlation(constant) == 0
 
 
-def test_verdict_needs_both_skill_and_warnings():
+def evidence(gain, boxes=300):
+    """Seeing the earlier touches lowers the error by gain on average, not for every box."""
+    rng = np.random.default_rng(0)
+    hidden = rng.uniform(4, 6, boxes)
+    return Evidence(hidden - gain + rng.normal(0, 0.5, boxes) * (gain != 0), hidden, hidden)
+
+
+def test_verdict_needs_skill_learning_and_warnings():
+    good, blind = made_up_answers(1), made_up_answers(0)
+
+    def verdict(a, gain, ahead=5):
+        ahead_of = replace(a, error=a.error + ahead)
+        return report(dict(test=a, heavy=a), dict(test=ahead_of, heavy=ahead_of), evidence(gain))
+
+    assert "Step 1: PASS" in verdict(good, gain=1)
+    assert "not passed" in verdict(good, gain=1, ahead=-5)  # worse than the baseline
+    assert "not passed" in verdict(blind, gain=1)           # disagreement warns of nothing
+    for gain in (0, -1):                                    # touches do not help, or do harm
+        text = verdict(good, gain)
+        assert "not passed" in text and "NO   earlier touches" in text and text.count("NO ") == 1
+
+
+def test_evidence_is_compared_on_the_same_questions(small):
+    path, made = small
+    cfg = load_config(path)
+    scaler = Scaler.fit(load_touches("train", made))
+    questions = Questions(load_touches("test", made), scaler)
+    with np.load(made / "truth" / "test.npz") as f:
+        clean = scaler.scale(torch.from_numpy(f["clean"]))
+    asked = []
+
+    def knows_the_box(earlier_touch, earlier_outcome, earlier_mask, next_touch):
+        """Recognises a box by its earlier touches. Without any, it guesses the average."""
+        asked.append((earlier_touch, earlier_outcome, earlier_mask, next_touch))
+        if not earlier_mask.any():
+            assert not earlier_touch.any() and not earlier_outcome.any()
+            return torch.zeros_like(clean[:, -1])
+        same = (earlier_outcome[:, None] == questions.outcome[None, :, :-1]).flatten(2).all(2)
+        assert (same.sum(1) == 1).all()
+        return clean[same.int().argmax(1), -1]
+
+    e = compare_evidence([knows_the_box] * 2, "test", scaler, cfg, made)
+    assert e.shown.shape == (6,) and e.shown.max() < 1e-4
+    assert e.hidden.min() > 0.1 and e.swapped.min() > 0.1
+    for question in asked:  # the touch to predict never changes
+        assert torch.equal(question[3], questions.touch[:, -1])
+
+
+def test_a_network_that_ignores_earlier_touches_fails(small):
+    """Even one that beats the baseline and whose disagreement warns of errors."""
+    path, made = small
+    cfg = load_config(path)
+    train = load_touches("train", made)
+    scaler = Scaler.fit(train)
+    ignorant = [AverageOutcome(Questions(train, scaler), seed) for seed in range(2)]
+    e = compare_evidence(ignorant, "test", scaler, cfg, made)
+    np.testing.assert_array_equal(e.shown, e.hidden)
+    np.testing.assert_array_equal(e.shown, e.swapped)
     good = made_up_answers(1)
     worse = replace(good, error=good.error + 5)
-    blind = made_up_answers(0)
-    names = ("test", "heavy")
-    assert "Step 1: PASS" in report({n: good for n in names}, {n: worse for n in names})
-    assert "not passed" in report({n: worse for n in names}, {n: good for n in names})
-    assert "not passed" in report({n: blind for n in names},
-                                  {n: replace(blind, error=blind.error + 5) for n in names})
+    text = report(dict(test=good, heavy=good), dict(test=worse, heavy=worse), e)
+    assert "NO   earlier touches" in text and "not passed" in text
 
 
 def test_the_pipeline_runs_with_the_baseline_and_checks_shapes(small):
@@ -255,10 +309,3 @@ def test_the_pipeline_runs_with_the_baseline_and_checks_shapes(small):
     with pytest.raises(ValueError, match="NaN"):
         answer([lambda *question: clean * float("nan")] * 2, "heavy", scaler, cfg, made)
 
-
-def test_the_predictor_is_left_to_adelynn():
-    """Delete this test when the network is written."""
-    with pytest.raises(NotImplementedError):
-        OutcomePredictor()(None, None, None, None)
-    with pytest.raises(NotImplementedError):
-        load_predictors()

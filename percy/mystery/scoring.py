@@ -1,4 +1,5 @@
-"""Step 1: do the predictors disagree more when they are about to be wrong?
+"""Step 1: do the predictors learn from touching, and do they disagree more when they are about to
+be wrong?
 
 Comparing all questions at once would be too easy. A hard shake is harder to predict than a gentle
 nudge, and a first touch harder than a sixth, for any box. So questions are only compared with
@@ -34,32 +35,68 @@ class Answers:
     box: np.ndarray
 
 
-def answer(predictors: Sequence[Predictor], name: str, scaler: Scaler, cfg: Config,
-           directory: Path = DATA) -> Answers:
-    """Let the predictors answer every question of a set. Opens the hidden truth."""
+@dataclass
+class Evidence:
+    """Error on the last touch of each box, one entry per box. The same questions three times, so
+    only the evidence differs."""
+    shown: np.ndarray    # with the earlier touches on this box
+    hidden: np.ndarray   # without any earlier touch
+    swapped: np.ndarray  # with the earlier touches on another box
+
+
+def _truth(name: str, scaler: Scaler, directory: Path) -> torch.Tensor:
+    """The outcome of every question without noise, scaled."""
+    with np.load(directory / "truth" / f"{name}.npz") as f:
+        return scaler.scale(torch.from_numpy(f["clean"])).flatten(0, 1)
+
+
+def _judge(predictors: Sequence[Predictor], question: tuple[torch.Tensor, ...],
+           clean: torch.Tensor, scaler: Scaler, cfg: Config) -> tuple[torch.Tensor, torch.Tensor]:
+    """Error and disagreement for each question, in noise sizes."""
     if len(predictors) < 2:
         raise ValueError("disagreement needs at least two predictors")
-    touches = load_touches(name, directory)
-    questions = Questions(touches, scaler)
-    with np.load(directory / "truth" / f"{name}.npz") as f:
-        clean = scaler.scale(torch.from_numpy(f["clean"])).flatten(0, 1)
     to_noise_sizes = scaler.std / torch.from_numpy(sensor_noise(cfg)).float()
 
     def size(x: torch.Tensor) -> torch.Tensor:
         return (x * to_noise_sizes).square().mean(dim=(1, 2)).sqrt()
 
-    errors, spreads = [], []
     with torch.no_grad():
-        for index in torch.arange(len(questions)).split(512):
-            question = questions.batch(index).question
-            predictions = torch.stack([p(*question) for p in predictors])
-            if predictions.shape[1:] != clean[index].shape:
-                raise ValueError(f"a prediction has shape {tuple(predictions.shape[1:])}, "
-                                 f"expected {tuple(clean[index].shape)}")
-            if not torch.isfinite(predictions).all():
-                raise ValueError("a prediction contains NaN or infinity")
-            errors.append(size(predictions.mean(0) - clean[index]))
-            spreads.append(size(predictions.std(0)))
+        predictions = torch.stack([p(*question) for p in predictors])
+    if predictions.shape[1:] != clean.shape:
+        raise ValueError(f"a prediction has shape {tuple(predictions.shape[1:])}, "
+                         f"expected {tuple(clean.shape)}")
+    if not torch.isfinite(predictions).all():
+        raise ValueError("a prediction contains NaN or infinity")
+    return size(predictions.mean(0) - clean), size(predictions.std(0))
+
+
+def compare_evidence(predictors: Sequence[Predictor], name: str, scaler: Scaler, cfg: Config,
+                     directory: Path = DATA) -> Evidence:
+    """Ask about the last touch of each box with its earlier touches shown, hidden and swapped for
+    those of the next box in the set. Opens the hidden truth."""
+    questions = Questions(load_touches(name, directory), scaler)
+    if questions.boxes < 2 or questions.per_box < 2:
+        raise ValueError("comparing evidence needs two boxes with two touches")
+    last = torch.arange(questions.boxes) * questions.per_box + questions.per_box - 1
+    clean = _truth(name, scaler, directory)[last]
+    touch, outcome, mask, next_touch = questions.batch(last).question
+    asked = [(touch, outcome, mask, next_touch),
+             (torch.zeros_like(touch), torch.zeros_like(outcome), torch.zeros_like(mask), next_touch),
+             (touch.roll(-1, 0), outcome.roll(-1, 0), mask, next_touch)]
+    return Evidence(*(_judge(predictors, q, clean, scaler, cfg)[0].numpy() for q in asked))
+
+
+def answer(predictors: Sequence[Predictor], name: str, scaler: Scaler, cfg: Config,
+           directory: Path = DATA) -> Answers:
+    """Let the predictors answer every question of a set. Opens the hidden truth."""
+    touches = load_touches(name, directory)
+    questions = Questions(touches, scaler)
+    clean = _truth(name, scaler, directory)
+    errors, spreads = [], []
+    for index in torch.arange(len(questions)).split(512):
+        error, spread = _judge(predictors, questions.batch(index).question, clean[index], scaler, cfg)
+        errors.append(error)
+        spreads.append(spread)
     number = np.arange(len(questions))
     return Answers(torch.cat(errors).numpy(), torch.cat(spreads).numpy(),
                    touches.kind.flatten().numpy(), touches.strength.flatten().numpy(),
@@ -108,8 +145,16 @@ def with_interval(a: Answers, measure: Callable[[np.ndarray], float], draws: int
     return (measure(np.arange(len(a.box))), *(float(q) for q in np.percentile(drawn, [2.5, 97.5])))
 
 
-def report(answers: dict[str, Answers], baseline: dict[str, Answers]) -> str:
-    """The step 1 verdict and the numbers behind it."""
+def mean_with_interval(per_box: np.ndarray, draws: int = 1000,
+                       seed: int = 0) -> tuple[float, float, float]:
+    """The mean of one value per box, and its 95% interval over redrawn boxes."""
+    rng = np.random.default_rng(seed)
+    drawn = per_box[rng.integers(len(per_box), size=(draws, len(per_box)))].mean(axis=1)
+    return (float(per_box.mean()), *(float(q) for q in np.percentile(drawn, [2.5, 97.5])))
+
+
+def report(answers: dict[str, Answers], baseline: dict[str, Answers], evidence: Evidence) -> str:
+    """The step 1 verdict and the numbers behind it. evidence comes from the test set."""
     lines = [f"{'set':<14}{'error':>8}{'baseline':>10}{'disagreement':>14}"
              "   disagreement and error go together (matched, 95% interval; baseline)"]
     link = {}
@@ -119,7 +164,7 @@ def report(answers: dict[str, Answers], baseline: dict[str, Answers]) -> str:
                      f"{a.disagreement.mean():>14.2f}   "
                      "{:+.2f} ({:+.2f} to {:+.2f}; {:+.2f})".format(
                          *link[name], matched_correlation(baseline[name])))
-    lines.append("\nerror by number of earlier touches (falls if the predictors learn from touching)")
+    lines.append("\nerror by number of earlier touches (each column has other questions, so not judged)")
     for name, a in answers.items():
         lines.append(f"{name:<14}" + "".join(
             f"{a.error[a.earlier == n].mean():>8.2f}" for n in np.unique(a.earlier)))
@@ -128,10 +173,18 @@ def report(answers: dict[str, Answers], baseline: dict[str, Answers]) -> str:
         lines.append(f"{name:<14}" + "".join(
             f"  {kind} {a.error[a.kind == i].mean():.2f}" for i, kind in enumerate(KINDS)))
 
+    learned = mean_with_interval(evidence.hidden - evidence.shown)
+    lines += ["\nerror on the last touch of each test box, the same questions with different evidence",
+              f"  earlier touches shown {evidence.shown.mean():.2f}, "
+              f"hidden {evidence.hidden.mean():.2f}, "
+              f"from another box {evidence.swapped.mean():.2f} (not judged)",
+              "  showing them lowers the error by {:.2f} ({:+.2f} to {:+.2f})".format(*learned)]
+
     skill = with_interval(answers["test"], lambda rows: float(
         (baseline["test"].error[rows] - answers["test"].error[rows]).mean()))
     value, low, _ = link["heavy"]
     checks = [("better than the baseline on ordinary boxes", skill[1] > 0),
+              ("earlier touches on a box lower the error (whole interval above 0)", learned[1] > 0),
               (f"disagreement warns of errors on heavy boxes (at least {PASS:.1f}, and the whole "
                "interval above 0)", value >= PASS and low > 0)]
     lines += ["", *(f"{'yes' if ok else 'NO '}  {text}" for text, ok in checks),
