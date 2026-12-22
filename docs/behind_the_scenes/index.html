@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Behind Percy's scenes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1b1f25);--ink:light-dark(#1d2229,#f1f2f3);--soft:light-dark(#56606d,#aeb6c1);--line:light-dark(#d5d9de,#3b434e);--wood:light-dark(#ecd3b0,#4a3b2a);--red:light-dark(#c8321f,#ff7a66);--green:light-dark(#157a41,#5fd08c);--slate:#2c323b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+section,header{padding:clamp(32px,5vw,68px) max(5vw,16px)}
+section>*,header>*{max-width:1180px;margin-inline:auto}
+h1,h2{font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0 auto 14px;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:19px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}section>p,header>p{margin-inline:auto;max-width:1180px}section>p>span,header>p>span{display:block;max-width:68ch}
+small{font-size:14px;color:var(--soft)}
+header{background:var(--slate);color:#f4f5f6}header small{color:#c3cad3}
+.run{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;margin-top:22px;align-items:start}
+.run img{display:block;width:100%;aspect-ratio:8/5;border-radius:6px;background:#59636f}
+.bar{display:flex;gap:14px;align-items:center;margin:12px 0 8px}
+input[type=range]{flex:1;height:44px;accent-color:#ff7a66;margin:0}
+button{font-family:inherit;font-weight:600;font-size:16px;line-height:1;min-height:44px;padding:0 18px;border-radius:6px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.main{background:#c8321f;border-color:#c8321f;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #ff7a66;outline-offset:2px}
+.say{font-size:20px;line-height:1.35;font-weight:600;min-height:2.7em;margin:0 0 14px}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;font-variant-numeric:tabular-nums;font-size:15px}
+dt,dd{margin:0;padding:6px 0;border-top:1px solid #4a525d}dd{text-align:right}
+dl .hot{color:#ffb3a6;font-weight:600}
+.wood{background:var(--wood)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin-top:26px;padding:0;list-style:none}
+.steps b{display:block;font-size:40px;line-height:1.1;font-weight:700}
+.steps p{margin:0;font-size:16px}
+.lab{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:30px;margin-top:22px;align-items:start}
+canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:6px;background:#dcc3a0;touch-action:none;cursor:crosshair}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.score{display:grid;gap:14px;margin:16px 0}
+.score div{font-size:15px}.score i{display:block;height:14px;margin-top:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.score i::before{content:"";display:block;height:100%;width:var(--v,0%);background:var(--c)}
+.score strong{font-size:24px;font-weight:700}
+.where{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin-top:22px}
+.where ul{margin:0;padding:0;list-style:none}.where li{padding:10px 0;border-top:1px solid var(--line)}
+.where li b{display:block}
+@media(max-width:860px){.run,.lab{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps,.where{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header>
+<h1>How Percy learns by watching</h1>
+<p><span>Nobody writes “go above the cube, go down, grip”. Percy gets numbers describing the scene, and examples of what a person did. Drag the slider to see what the robot knows at each moment.</span></p>
+<div class="run">
+ <div>
+  <img id="frame" src="frames/000.jpg" alt="Simulated robot arm at a table with a red cube and a green target square">
+  <div class="bar"><button id="play">Play</button><input id="time" type="range" min="0" value="0" aria-label="Moment in the run"><span id="clock">0.0 s</span></div>
+  <small>A real run of Percy’s simulator, steered by a scripted test routine. No person or trained network is driving here.</small>
+ </div>
+ <div>
+  <p class="say" id="say" aria-live="off"></p>
+  <dl id="see"></dl>
+ </div>
+</div>
+</header>
+
+<section class="wood">
+<h2>From your hand to the robot’s</h2>
+<p><span>To show Percy the task, you steer it through a webcam. Four things happen, over and over.</span></p>
+<ol class="steps">
+<li><b>21 points</b><h3>Find the hand</h3><p>A ready-made model marks 21 points on your hand, 30 times a second. This part is already trained; Percy doesn’t learn it.</p></li>
+<li><b>3 directions</b><h3>Read the movement</h3><p>Where your palm is gives left, right, up and down. How big it looks gives forward and back. A pinch closes the gripper.</p></li>
+<li><b>20 per second</b><h3>Make one small move</h3><p>Your movement becomes a tiny step for the gripper. This is also exactly what gets recorded, and what the network must learn to produce.</p></li>
+<li><b>7 joints</b><h3>Work out the arm</h3><p>Geometry turns “gripper there” into seven joint angles. You and the network share this step, so neither has to think about joints.</p></li>
+</ol>
+</section>
+
+<section>
+<h2>Teach a small network yourself</h2>
+<p><span>This is the learning part, shrunk to a flat table seen from above. Draw paths from the left side to the cube, train, then let it try from new places. A real neural network is learning in your browser; it is much simpler than the one Percy will use.</span></p>
+<div class="lab">
+ <canvas id="table" aria-label="Table seen from above. Draw paths to the red cube."></canvas>
+ <div>
+  <div class="btns"><button class="main" id="train">Train</button><button id="test" disabled>Let it try</button><button id="undo">Undo path</button><button id="clear">Clear</button></div>
+  <h3 id="status" aria-live="polite">6 example paths are ready. Press Train, or draw more.</h3>
+  <p id="explain">White lines are demonstrations. After training, the small arrows show what the network would do at every spot on the table.</p>
+  <div class="score">
+   <div><strong id="inN">–</strong> reached the cube, starting near your demonstrations<i id="inB" style="--c:var(--green)"></i></div>
+   <div><strong id="outN">–</strong> reached it, starting somewhere never shown<i id="outB" style="--c:var(--red)"></i></div>
+  </div>
+  <small>Try this: clear the table, draw only one or two paths, and train again. Then add paths from the corners.</small>
+ </div>
+</div>
+</section>
+
+<section class="wood">
+<h2>Why copying is harder than it looks</h2>
+<div class="where">
+<div><h3>Small mistakes grow</h3><p>The network is never perfect. A small error puts the robot somewhere slightly unfamiliar, where its next guess is a little worse, which takes it further away. Researchers call this covariate shift.</p></div>
+<div><h3>So Percy will be measured, not just filmed</h3><p>How often does it succeed after 5, 10, 20 and 50 demonstrations? How quickly does it fail when the cube starts outside the area it was shown? Those two graphs are the point of the project.</p></div>
+</div>
+</section>
+
+<section>
+<h2>What works today, and what doesn’t yet</h2>
+<div class="where">
+<ul><li><b>The simulated arm, table and cube</b>The scripted routine finished the task on 200 of 200 random cube positions.</li><li><b>Steering by hand</b>Thumbs-up to start and stop, pinch to grip.</li><li><b>Recording demonstrations</b>Every recording can be replayed and checked for an exact match.</li></ul>
+<ul><li><b>Real demonstrations</b>Next: about 20, recorded by hand.</li><li><b>Training Percy’s network</b>Not built yet. It will turn the 37 numbers above into the next small move.</li><li><b>Percy on its own</b>Then it is tested on cube positions it has never seen.</li></ul>
+</div>
+</section>
+
+<script src="run.js"></script>
+<script src="toy.js"></script>
+<script>{
+const $=i=>document.getElementById(i), cm=v=>v.map(x=>(x*100).toFixed(1)).join(', ')+' cm';
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---- the run ----
+const rows=[['Gripper position','ee_pos',cm],['Where it is being sent','ee_target',cm],['Cube position','cube_pos',cm],['Cube angle','cube_quat',v=>v.map(x=>x.toFixed(2)).join(', ')],['Target square','target_pos',cm],['Gripper to cube','cube_minus_ee',cm],['Cube to target','target_minus_cube',cm],['Gripper opening','gripper_width',cm],['7 joint angles','joint_pos',v=>v.map(x=>Math.round(x*57.3)+'°').join(' ')],['7 joint speeds','joint_vel',v=>v.map(x=>(Math.round(x*10)/10+0).toFixed(1)).join(' ')]];
+const pics=RUN.map((_,i)=>`frames/${String(i).padStart(3,'0')}.jpg`); pics.forEach(p=>{new Image().src=p});
+const time=$('time'); time.max=RUN.length-1; let timer=0;
+function words(r){const [x,y,z,g]=r.do,m=[],far=Math.max(Math.abs(x),Math.abs(y),Math.abs(z)),on=v=>Math.abs(v)>.25*far&&Math.abs(v)>.0005;
+ if(on(z))m.push(z>0?'up':'down');if(on(x))m.push(x>0?'away from its base':'towards its base');if(on(y))m.push(y>0?'to its left':'to its right');
+ return (m.length?'Move '+m.join(' and '):'Hold still')+(g>.5?', gripper closed.':', gripper open.')}
+function show(i){const r=RUN[i];$('frame').src=pics[i];$('clock').textContent=r.t.toFixed(1)+' s';$('say').textContent='Command: '+words(r);
+ const hot=r.do[3]>.5?'target_minus_cube':'cube_minus_ee';
+ $('see').innerHTML=rows.map(([n,k,f])=>`<dt class="${k===hot?'hot':''}">${n}</dt><dd class="${k===hot?'hot':''}">${f(r.see[k])}</dd>`).join('')}
+function stop(){clearInterval(timer);timer=0;$('play').textContent='Play'}
+$('play').onclick=()=>{if(timer)return stop();if(+time.value>=RUN.length-1)time.value=0;$('play').textContent='Pause';
+ timer=setInterval(()=>{if(+time.value>=RUN.length-1)return stop();time.value=+time.value+1;show(+time.value)},100)};
+time.oninput=()=>{stop();show(+time.value)};
+time.value=Math.round(RUN.length*.6);show(+time.value);
+
+// ---- the toy ----
+const c=$('table'),g=c.getContext('2d'),W=4/3; let demos=exampleDemos(),net=null,busy=0,drawing=null,tries=[],raf=0;
+const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height]};
+function draw(){const w=c.width,s=w/W,P=([x,y])=>[x*s,y*s],line=(p,n=p.length)=>{g.beginPath();p.slice(0,n).forEach((q,i)=>g[i?'lineTo':'moveTo'](...P(q)));g.stroke()};
+ g.fillStyle='#dcc3a0';g.fillRect(0,0,w,c.height);g.lineCap=g.lineJoin='round';
+ g.fillStyle='#ffffff40';g.fillRect(0,0,.42*s,c.height);
+ if(net){g.lineWidth=.004*s;for(let x=.045;x<W;x+=.075)for(let y=.05;y<1;y+=.075){const [u,v]=heading(net,[x,y]),l=.022;g.strokeStyle=near([x,y],demos)<.1?'#3d2c18':'#3d2c1866';
+  const a=P([x-u*l,y-v*l]),b=P([x+u*l,y+v*l]);g.beginPath();g.moveTo(...a);g.lineTo(...b);const h=.012;g.moveTo(...P([x+u*l-(u*.8+v*.6)*h,y+v*l-(v*.8-u*.6)*h]));g.lineTo(...b);g.lineTo(...P([x+u*l-(u*.8-v*.6)*h,y+v*l-(v*.8+u*.6)*h]));g.stroke()}}
+ g.lineWidth=.011*s;g.strokeStyle='#ffffff';demos.forEach(d=>line(d));if(drawing)line(drawing);
+ g.lineWidth=.008*s;tries.forEach(t=>{g.strokeStyle=t.ok?'#157a41':'#c8321f';line(t.path,Math.min(t.n,t.path.length));const q=P(t.path[Math.min(t.n,t.path.length)-1]);g.fillStyle=g.strokeStyle;g.beginPath();g.arc(...q,.013*s,0,7);g.fill()});
+ const [x,y]=P(CUBE),k=.075*s;g.fillStyle='#8d2115';g.fillRect(x-k/2+k*.1,y-k/2+k*.12,k,k);g.fillStyle='#d8402d';g.fillRect(x-k/2,y-k/2,k,k)}
+function size(){const b=c.clientWidth*Math.min(devicePixelRatio||1,2);c.width=b;c.height=b*3/4;draw()}
+function reset(msg){net=null;tries=[];$('test').disabled=true;for(const k of['in','out']){$(k+'N').textContent='–';$(k+'B').style.setProperty('--v','0%')}$('status').textContent=msg;draw()}
+const count=()=>`${demos.length} demonstration${demos.length===1?'':'s'}. `;
+c.onpointerdown=e=>{if(busy)return;c.setPointerCapture(e.pointerId);cancelAnimationFrame(raf);drawing=[at(e)]};
+c.onpointermove=e=>{if(!drawing)return;const p=at(e),q=drawing[drawing.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>.012){drawing.push(p);draw()}};
+c.onpointerup=()=>{if(!drawing)return;const p=drawing,e=p[p.length-1];drawing=null;
+ if(p.length<6)return draw();
+ if(Math.hypot(e[0]-CUBE[0],e[1]-CUBE[1])>.12){$('status').textContent='That path didn’t end at the cube, so it wasn’t kept.';return draw()}
+ demos.push([...p,CUBE.slice()]);reset(count()+'Press Train.')};
+c.onpointercancel=()=>{drawing=null;draw()};
+$('undo').onclick=()=>{if(!busy&&demos.length){demos.pop();reset(count()+(demos.length?'Press Train.':'Draw a path to the cube.'))}};
+$('clear').onclick=()=>{if(!busy){demos=[];reset('Empty table. Draw a path from the left to the cube.')}};
+$('train').onclick=()=>{if(busy)return;if(!demos.length){$('status').textContent='Draw at least one path first.';return}
+ cancelAnimationFrame(raf);reset('');busy=1;$('train').disabled=true;net=makeNet();const data=pairs(demos),total=2400;let n=0;
+ (function go(){let loss;for(let i=0;i<60;i++)loss=trainStep(net,data);n+=60;$('status').textContent=`Practising on ${data.length} moments: ${Math.round(n/total*100)}%`;draw();
+  if(n<total)return void requestAnimationFrame(go);busy=0;$('train').disabled=$('test').disabled=false;$('status').textContent='Trained. The arrows are its habits. Now let it try.'})()};
+$('test').onclick=()=>{if(busy||!net)return;cancelAnimationFrame(raf);const r=trial(net,demos);tries=[...r.inside.slice(0,8),...r.outside.slice(0,8)].map(t=>({...t,n:calm?1e9:1}));
+ const pc=a=>Math.round(a.filter(t=>t.ok).length/a.length*100);for(const [k,a] of[['in',r.inside],['out',r.outside]]){$(k+'N').textContent=a.length?pc(a)+'%':'–';$(k+'B').style.setProperty('--v',(a.length?pc(a):0)+'%')}
+ $('status').textContent=`${r.inside.length+r.outside.length} tries. Green ones reached the cube, red ones didn’t.`;
+ (function go(){tries.forEach(t=>t.n+=2);draw();if(tries.some(t=>t.n<t.path.length))raf=requestAnimationFrame(go)})()};
+const ro=new ResizeObserver(size);ro.observe(c);size();
+}</script>
+</body></html>
