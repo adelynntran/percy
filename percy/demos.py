@@ -3,7 +3,8 @@
 Row t holds the observation before step t and the action taken in it. Values are float64 so
 that replaying the actions from the same start reproduces the episode exactly.
 
-Record only steps where the clutch is engaged. Paused steps would teach the policy to freeze.
+Every step since the reset is stored, because a replay needs all of them. `engaged` marks the
+steps where the person was steering. Train only on those: pauses would teach the policy to freeze.
 """
 from __future__ import annotations
 
@@ -11,16 +12,24 @@ import json
 import os
 import re
 import tempfile
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
 
-from percy.env import OBSERVATION_DIM, OBSERVATION_LAYOUT
+from percy.config import Config
+from percy.env import OBSERVATION_DIM, OBSERVATION_LAYOUT, START_POS, PickPlaceEnv
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 SOURCES = ("human", "scripted")
 _FILE_NAME = re.compile(r"episode_(\d{4,})\.npz")
+
+
+def observation_block(observations: np.ndarray, name: str) -> np.ndarray:
+    """One named part of an observation, or of a (T, OBSERVATION_DIM) array."""
+    names = list(OBSERVATION_LAYOUT)
+    start = sum(OBSERVATION_LAYOUT[n] for n in names[:names.index(name)])
+    return observations[..., start:start + OBSERVATION_LAYOUT[name]]
 
 
 @dataclass
@@ -30,6 +39,17 @@ class EpisodeMeta:
     success: bool
     control_hz: int
     source: str  # "human" or "scripted", so test data can never pass as a demonstration
+    settings: dict = field(default_factory=dict)  # see recording_settings()
+    # Share of the steering time with a slow camera. None if it was not measured.
+    slow_camera: float | None = None
+
+
+def recording_settings(cfg: Config) -> dict:
+    """Everything that changes what an action does or what success means. Demonstrations made
+    with different settings must not be mixed."""
+    sections = {name: asdict(getattr(cfg, name)) for name in ("sim", "scene", "controller", "task")}
+    # Through JSON and back, so that it compares equal to what a file returns.
+    return json.loads(json.dumps({**sections, "start_pos": START_POS.tolist()}))
 
 
 @dataclass
@@ -37,6 +57,7 @@ class Episode:
     observations: np.ndarray  # (T, OBSERVATION_DIM)
     actions: np.ndarray       # (T, 4): dx, dy, dz in metres, grip (0 open, 1 close)
     timestamps: np.ndarray    # (T,) simulated seconds since reset
+    engaged: np.ndarray       # (T,) bool, True where the person was steering
     meta: EpisodeMeta
 
     def __len__(self) -> int:
@@ -48,6 +69,7 @@ class Episode:
             "observations": (self.observations, (n, OBSERVATION_DIM)),
             "actions": (self.actions, (n, 4)),
             "timestamps": (self.timestamps, (n,)),
+            "engaged": (self.engaged, (n,)),
         }
         if n == 0:
             raise ValueError("episode is empty")
@@ -56,6 +78,8 @@ class Episode:
                 raise ValueError(f"{name} has shape {array.shape}, expected {shape}")
             if not np.isfinite(array).all():
                 raise ValueError(f"{name} contains NaN or infinity")
+        if self.engaged.dtype != bool or not self.engaged.any():
+            raise ValueError("engaged must be boolean and true somewhere")
         if not np.isin(self.actions[:, 3], (0.0, 1.0)).all():
             raise ValueError("gripper commands must be 0 or 1")
         if (np.diff(self.timestamps) <= 0).any():
@@ -70,23 +94,30 @@ class EpisodeRecorder:
     """Collects steps in memory. Nothing reaches the disk until save_episode()."""
 
     def __init__(self) -> None:
-        self._rows: list[tuple[np.ndarray, np.ndarray, float]] = []
+        self._rows: list[tuple[np.ndarray, np.ndarray, float, bool]] = []
 
     def __len__(self) -> int:
         return len(self._rows)
 
-    def add(self, observation: np.ndarray, action: np.ndarray, timestamp: float) -> None:
+    def add(self, observation: np.ndarray, action: np.ndarray, timestamp: float,
+            engaged: bool = True) -> None:
         self._rows.append((
             np.array(observation, dtype=np.float64),
             np.array(action, dtype=np.float64),
             float(timestamp),
+            bool(engaged),
         ))
+
+    def first_observation(self, *blocks: str) -> np.ndarray:
+        """The named blocks of the observation right after the reset."""
+        return np.concatenate([observation_block(self._rows[0][0], b) for b in blocks])
 
     def finish(self, meta: EpisodeMeta) -> Episode:
         if not self._rows:
             raise ValueError("episode is empty")
-        observations, actions, timestamps = zip(*self._rows)
-        episode = Episode(np.stack(observations), np.stack(actions), np.array(timestamps), meta)
+        observations, actions, timestamps, engaged = zip(*self._rows)
+        episode = Episode(np.stack(observations), np.stack(actions), np.array(timestamps),
+                          np.array(engaged), meta)
         episode.validate()
         return episode
 
@@ -116,6 +147,7 @@ def save_episode(directory: Path, episode: Episode) -> Path:
                 observations=episode.observations,
                 actions=episode.actions,
                 timestamps=episode.timestamps,
+                engaged=episode.engaged,
                 meta=json.dumps(vars(episode.meta)),
             )
         while True:
@@ -139,6 +171,20 @@ def load_episode(path: Path) -> Episode:
         if layout != list(OBSERVATION_LAYOUT.items()):
             raise ValueError(f"{path}: observation layout differs from this code's layout")
         meta = EpisodeMeta(**json.loads(str(f["meta"])))
-        episode = Episode(f["observations"], f["actions"], f["timestamps"], meta)
+        episode = Episode(f["observations"], f["actions"], f["timestamps"], f["engaged"], meta)
     episode.validate()
     return episode
+
+
+def replay_error(env: PickPlaceEnv, episode: Episode, on_substep=None) -> str | None:
+    """Repeat the recorded actions and compare every observation. None means a perfect match."""
+    if episode.meta.settings != recording_settings(env.cfg):
+        return "recorded with different settings"
+    env.reset(episode.meta.seed)
+    for i, (observation, action) in enumerate(zip(episode.observations, episode.actions)):
+        if not np.array_equal(env.observation(), observation):
+            return f"differs from the recording at step {i}"
+        env.step(action, on_substep)
+    if env.is_success() != episode.meta.success:
+        return "ends differently from the recording"
+    return None

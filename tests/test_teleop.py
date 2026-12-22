@@ -1,5 +1,4 @@
 """Hand teleoperation on a synthetic hand, ending with full pick-and-place episodes."""
-import sys
 import threading
 import time
 
@@ -8,16 +7,14 @@ import numpy as np
 import pytest
 from synthetic_hand import landmarks
 
+from percy import hand_app
 from percy.camera import HandCamera, HandFrame
-from percy.config import ROOT, load_config
+from percy.config import load_config
 from percy.env import PickPlaceEnv
 from percy.hand import pinch_ratio
 from percy.teleop import (
     Calibration, HandProfile, HandTeleop, PinchDetector, load_profile, save_profile,
 )
-
-sys.path.insert(0, str(ROOT / "scripts"))
-import hand_control  # noqa: E402
 
 DT = 0.05
 
@@ -348,7 +345,7 @@ class FakeWindow:
 
 def test_app_calibrates_then_follows_then_quits(tmp_path, monkeypatch):
     clock = [100.0]
-    monkeypatch.setattr(hand_control.time, "perf_counter", lambda: clock[0])
+    monkeypatch.setattr(hand_app.time, "perf_counter", lambda: clock[0])
     hand, second = dict(distance=0.5), []
 
     def frame(t):
@@ -364,7 +361,7 @@ def test_app_calibrates_then_follows_then_quits(tmp_path, monkeypatch):
             return None
 
     env, window = PickPlaceEnv(load_config()), FakeWindow()
-    app = hand_control.HandControlApp(env, window, Camera(), calibration_file=tmp_path / "c.json")
+    app = hand_app.HandControlApp(env, window, Camera(), calibration_file=tmp_path / "c.json")
     start = env.ee_pos
     app.tick()
     assert "CALIBRATION" in window.message
