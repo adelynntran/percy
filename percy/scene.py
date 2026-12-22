@@ -5,6 +5,8 @@ model-editing API) and add everything else in code, so sizes come from the confi
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import mujoco
 import numpy as np
 
@@ -23,7 +25,9 @@ BOX = mujoco.mjtGeom.mjGEOM_BOX
 FLOOR_Z = -0.75
 
 
-def build_model(cfg: Config) -> mujoco.MjModel:
+def build_model(cfg: Config, edit: Callable[[mujoco.MjSpec], None] | None = None
+                ) -> mujoco.MjModel:
+    """edit changes the finished scene just before it is compiled."""
     if not PANDA_XML.exists():
         raise FileNotFoundError(
             f"{PANDA_XML} not found. Run: uv run python scripts/fetch_assets.py"
@@ -39,6 +43,8 @@ def build_model(cfg: Config) -> mujoco.MjModel:
     _add_visuals(spec)
     _add_table(spec)
     _add_task_objects(spec, cfg)
+    if edit is not None:
+        edit(spec)
     return spec.compile()
 
 

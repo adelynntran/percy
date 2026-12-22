@@ -35,9 +35,9 @@ class PickPlaceEnv:
     """Action: [dx, dy, dz, grip]. Deltas are metres per control step in the world frame.
     grip > 0.5 closes the gripper, otherwise it opens."""
 
-    def __init__(self, cfg: Config):
+    def __init__(self, cfg: Config, edit_scene: Callable[[mujoco.MjSpec], None] | None = None):
         self.cfg = cfg
-        self.model = build_model(cfg)
+        self.model = build_model(cfg, edit_scene)
         self.data = mujoco.MjData(self.model)
         self.controller = EEController(self.model, cfg.controller)
         self.dt = 1.0 / cfg.sim.control_hz

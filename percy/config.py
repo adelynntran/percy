@@ -90,6 +90,21 @@ class TrainingConfig:
 
 
 @dataclass
+class MysteryConfig:
+    seed: int
+    physics_step: float
+    boxes: dict[str, int]
+    touches_per_box: int
+    mass: list[float]
+    heavy_mass: list[float]
+    friction: list[float]
+    offset: list[float]
+    torque_noise: float
+    position_noise: float
+    placement: float
+
+
+@dataclass
 class Config:
     sim: SimConfig
     scene: SceneConfig
@@ -98,6 +113,7 @@ class Config:
     teleop: TeleopConfig
     depth: DepthConfig
     training: TrainingConfig
+    mystery: MysteryConfig
 
 
 _SECTIONS = {
@@ -108,6 +124,7 @@ _SECTIONS = {
     "teleop": TeleopConfig,
     "depth": DepthConfig,
     "training": TrainingConfig,
+    "mystery": MysteryConfig,
 }
 
 
