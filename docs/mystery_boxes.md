@@ -8,13 +8,23 @@ Percy holds five theories, each a small network trained on the same touches. Whe
 
 ## Plan
 
+Approved on 22 December 2026, before the five predictors were trained. Only step 1 is built.
+
 | Step | What | Pass |
 |---|---|---|
 | 1 | Five predictors learn from random touches. Given earlier touches on a box and the next touch, they predict what Percy will feel and see. | They disagree more when they are about to be wrong, on boxes heavier than any in training. |
-| 2 | Percy picks the next touch by that disagreement. | Fewer touches than random choice, and fewer than a fixed nudge, lift, shake routine. |
-| 3 | Zero gravity. | Open question: does Percy change which touch it picks? |
+| 2 | Curling. Percy touches a box, then gets one push to send it to a line. Each touch has a cost, and Percy may stop at any time. | First the gate below. Then choosing touches for the goal beats random touches, the best fixed routine and going by the largest doubt, over several touch costs. |
+| 3 | Sequences. A model that predicts step by step, so that Percy can imagine several actions in a row and pick the best plan. | Better than acting without a plan and than predicting that nothing changes. Error is reported against the length of the sequence. |
+| 4 | Zero gravity. One group trained on Earth, one on both, with equal amounts of data. | Open question: does Percy change which touch it picks? The goal must be a new one, because nothing stops a sliding box there. |
+| 5 | Looking: a camera and hidden objects. | Not designed yet. |
 
 If step 1 fails, stop and rethink.
+
+**The gate for step 2.** Before any chooser is built, an oracle that knows the best touches is compared with the best fixed routine, chosen on validation boxes. The oracle must win by a gap that is set before anyone looks. If it does not, there is too little to choose, and the task has to change.
+
+**What changes from step 2 on.** Each network also predicts how large its own error will be (see open doubt 2). New data is made with box rotation and hand pose, pushes along y, and longer runs without putting the box back. A touch is described by the path of the hand, where it starts relative to the box, and the grip, so that new kinds of touch fit in. Every later step gets fresh exam boxes, because step 1 opens the current ones.
+
+**Practice.** Reinforcement learning on top of the skill copied from demonstrations is part of the same direction, with its own experiments. It starts after the new demonstrations. Before that, one loophole has to be settled: dragging the cube to the target without lifting it counts as success today, and worked in 20 of 20 tries.
 
 ### Step 1, exactly
 
@@ -66,8 +76,17 @@ Share of a property's variation that a decoder trained on the true answers recov
 
 ## Open doubts
 
-1. **Step 2 may have too little to choose.** With these touches, one lift and one nudge reveal nearly everything that can be found. A fixed routine will be hard to beat. Settle this before building step 2. Options: a stronger off-centre weight, touches that reveal it better (tilting, or pushing off-centre), or a cost for each touch.
-2. **Disagreement is not the same as being wrong.** Five networks trained on the same data can share a mistake and agree on it, most of all far from the training data.
+1. **Step 2 may have too little to choose.** With these touches, one lift and one nudge reveal nearly everything that can be found, and most of the learning happens in the first touch (table below). In a quick test at medium strength, friction from 0.15 to 0.90 changed how far a box slid by about 2 cm, and mass by at most 0.4 cm, so always nudging may be nearly the best plan. This is why step 2 starts with the gate. What could help: faster pushes, two goals that need different knowledge, and pushes along y. The weight sits off-centre along x, so pushes along x barely show it. A push along y, 15 mm off-centre, turned a 150 g box by 40, 10 and 0 degrees for a weight at -12, 0 and +12 mm.
+2. **Disagreement is not the same as not knowing.** Five networks trained on the same data can share a mistake and agree on it, most of all far from the training data. They also agree about a box nobody has touched, because all of them then predict the average box. Trial networks on the 200 validation boxes show it. Each box's sixth touch was predicted from none, one or five earlier touches:
+
+    | Earlier touches shown | 0 | 1 | 5 |
+    |---|---|---|---|
+    | Error of five networks | 1.95 | 1.63 | 1.51 |
+    | Their disagreement | 0.32 | 0.66 | 0.42 |
+    | Error of networks that also predict a spread | 2.03 | 1.64 | 1.58 |
+    | The spread they state | 2.08 | 1.61 | 1.55 |
+
+    These errors are in noise sizes against the noisy recordings, so 1 is the lowest possible, and they cannot be compared with the step 1 score. Disagreement is smallest when Percy knows least. It may still flag strange boxes, which is what step 1 tests, but it cannot say "I have not explored this box yet". The stated spread can, although it mixes not knowing the box with sensor noise.
 3. **Noise.** Real torque sensors also drift, and one wrong constant could hide a small box. Here the noise is independent in every step.
 4. **Simplifications.** All boxes turn as easily around their centre of mass as an even box. The fingers grip all boxes equally well. The approach to the box is not simulated.
 5. **Novelty.** The parts exist in published work. Whether the combination is new has not been checked properly.
