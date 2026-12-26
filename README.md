@@ -7,6 +7,8 @@ Percy, short for Perseverance, is a simulated robot arm with two projects:
 
 Everything runs on a laptop without a GPU. No real robot is involved.
 
+I came up with Percy and lead the project. I chose the research direction, recorded the demonstrations, wrote the outcome predictor network and approved the pass marks before training. AI assistants wrote most of the other code and tests, and helped me design the experiments.
+
 ## Does Percy know when it is wrong?
 
 **Question.** Boxes differ in mass, slipperiness and where the weight sits, and Percy is never told any of it. Can it learn about a box by touching it, and does its doubt warn of its mistakes?

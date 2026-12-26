@@ -1,7 +1,7 @@
 """One of Percy's theories: a network that predicts what the next touch will feel and look like.
 
-To be written by Adelynn. Everything around it is ready: the questions (data.py), a baseline to
-beat (baseline.py) and the scoring (scoring.py).
+It turns each earlier touch into a short note, averages the notes into a memory of the box, and
+predicts the next touch from that memory. load_predictors() returns the five trained networks.
 
 Whatever is written here must work as a function
 
