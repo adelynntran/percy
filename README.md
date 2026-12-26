@@ -1,12 +1,41 @@
 # Percy
 
-Percy, short for Perseverance, is a simulated robot arm that will learn a pick-and-place task by watching a person do it.
+Percy, short for Perseverance, is a simulated robot arm with two projects:
 
-The plan: control a Franka Panda arm in MuJoCo with a bare hand through a webcam, record a few demonstrations, train a small behavior cloning policy on them, and measure how well it places cubes it has never seen.
+1. **Copying a person.** I steer a Franka Panda arm in MuJoCo with my bare hand through a webcam. A small network learns pick-and-place from 21 of those demonstrations. It succeeds in **25%** of tries from cube positions it has never seen.
+2. **Knowing when it might be wrong.** Percy touches boxes that look identical but differ inside, and predicts what the next touch will do. On boxes heavier than any it trained on, its doubt rises with its errors. In zero gravity it is sure and wrong.
 
-## Status
+Everything runs on a laptop without a GPU. No real robot is involved.
 
-This is work in progress. A first policy trained on 21 human demonstrations succeeded in 34 of 100 tries from unseen cube positions (one training run, 120 s per try).
+## Does Percy know when it is wrong?
+
+**Question.** Boxes differ in mass, slipperiness and where the weight sits, and Percy is never told any of it. Can it learn about a box by touching it, and does its doubt warn of its mistakes?
+
+**Test.** Five networks train on nudges, lifts and shakes of 2000 simulated boxes. Given earlier touches on a box, each predicts what the arm will feel and where the box will go in the next touch. How much the five disagree is Percy's doubt. The three pass marks were [committed](https://github.com/adelynntran/percy/commit/e0b6b8c) before the five networks were [trained](https://github.com/adelynntran/percy/commit/9a3e835).
+
+| Boxes not used in training | Result | Pass mark | |
+|---|---|---|---|
+| Ordinary: prediction error | 1.24, against 1.55 for predicting what such a touch does on average, whatever the box | better than that baseline | pass |
+| Ordinary: error on the sixth touch | 1.06 with the five earlier touches shown, 1.60 with them hidden | better when shown | pass |
+| Heavier than any in training: rank correlation between doubt and error | +0.39 (95% interval 0.33 to 0.45) | at least 0.3 | pass |
+
+Errors are in noise sizes: 1 is as large as the assumed sensor noise. The correlation compares only touches of the same kind, after removing what the strength of the touch and the number of earlier touches explain.
+
+**Where it fails.** In zero gravity a nudged box keeps sliding. The five networks agree that it ends up about 9 cm away. After 1.6 s it is really about 44 cm away. On Earth every nudged box stopped, so all five share the same mistake, and agreement hides it.
+
+**Limits.** This is simulation only, with assumed sensor noise and one network design. Nudges carry most of the result on heavy boxes. Percy's doubt there is much smaller than its real error (1.72 against 5.70), so it can rank predictions by risk but not say how wrong they are.
+
+[Full method, results and open doubts](docs/mystery_boxes.md). To reproduce it, about 10 minutes on a laptop after [setup](#setup):
+
+    uv run python scripts/make_mystery_data.py     # simulate the touches
+    uv run python scripts/train_mystery.py         # train the five networks
+    uv run python scripts/score_mystery.py         # score them against the pass marks
+
+## Copying a person: status
+
+This is work in progress. Ten networks, trained on the same 21 human demonstrations from different random starts, succeeded in **244 of 960 tries (25%)** from 96 unseen cube positions, with 120 s per try. Single networks ranged from 10% to 44%. An earlier version of this page reported 34 of 100. That was one network, and a better one than most.
+
+The [success map](docs/success_map.png) shows where on the table it works and how it fails. In 412 of the 716 failures Percy never lifted the cube, and in 217 it held the cube over the target without letting go. My demonstrations and the trained networks are not in this repository, so these numbers cannot be reproduced from a clone.
 
 | Part | State |
 |---|---|
@@ -16,8 +45,9 @@ This is work in progress. A first policy trained on 21 human demonstrations succ
 | Forward/back control from apparent hand size, with keyboard fallback | works |
 | Depth noise at a real webcam | [measured](docs/depth_noise.md), one person and one camera |
 | Full hand control: thumbs-up to start and stop, pinch gripper, calibration | works |
-| Behavior cloning and autonomous mode | works, first results on human demonstrations, window not checked yet |
-| Full evaluation | not started |
+| Behavior cloning and autonomous mode | works, first results on human demonstrations, window not checked by hand yet |
+| Success against the number of demonstrations, and cubes outside the taught area | not started |
+| Mystery boxes: learning from touch, and doubt | step 1 of 5 done |
 
 ## Setup
 
@@ -46,7 +76,7 @@ Only `inspect_scene.py` needs `mjpython`. The webcam scripts process video local
 
 ## How the control works
 
-Every action is a small hand movement in x, y and z plus open or close, at 20 Hz. The controller adds it to a target position, then solves for the seven joint angles with damped least squares, which stays stable where plain Jacobian inversion blows up. Teleoperation and the future policy share this controller, so the policy only has to learn where to move the hand and when to grip.
+Every action is a small hand movement in x, y and z plus open or close, at 20 Hz. The controller adds it to a target position, then solves for the seven joint angles with damped least squares, which stays stable where plain Jacobian inversion blows up. Teleoperation and the policy share this controller, so the policy only has to learn where to move the hand and when to grip.
 
 The arm's position servos would trail a moving target by about 20 mm at 0.2 m/s. Velocity feedforward brings that below 1 mm, and a regression test keeps it there.
 
@@ -70,13 +100,14 @@ To test the pipeline without a person, use scripted demonstrations. They are kep
     uv run python scripts/train_bc.py --dir data/scripted --demos 20
     uv run python scripts/check_policy.py runs/bc_scripted_20_s0.pt --max-seconds 30
 
-On 20 scripted demonstrations, three training runs succeeded in 80, 73 and 55 of 100 tries from unseen cube positions, with 30 s per try. Tries get 120 s by default, because people are slower than the script. This only shows that the pipeline works. It says nothing yet about learning from a person.
+On 20 scripted demonstrations, three training runs succeeded in 80, 73 and 55 of 100 tries from unseen cube positions, with 30 s per try. Tries get 120 s by default, because people are slower than the script. This only shows that the pipeline works. It says nothing about learning from a person.
 
 ## Layout
 
     configs/default.yaml   all settings
     percy/                 scene, controller, environment, demo files, hand and depth input,
                            policy, training, rollouts
+    percy/mystery/         mystery boxes: touches, data, predictor, scoring
     scripts/               things to run
     tests/                 automated checks
     docs/                  measurements and release notes

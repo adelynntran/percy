@@ -8,7 +8,7 @@ Percy holds five theories, each a small network trained on the same touches. Whe
 
 ## Plan
 
-Approved on 22 December 2026, before the five predictors were trained. Only step 1 is built.
+Approved on 22 December 2026, before the five predictors were trained. Only step 1 is built, and it [passed](#step-1-result).
 
 | Step | What | Pass |
 |---|---|---|
@@ -39,6 +39,36 @@ The score also prints the error on the same questions with the five touches take
 *Matched* means that a question is only compared with questions about the same kind of touch, after removing what strength and the number of earlier touches explain. Without this, step 1 is too easy: a hard shake causes more error and more disagreement than a gentle one, whatever the box. An early version of the score gave the trivial baseline +0.28 in zero gravity. The current one gives it 0.
 
 Errors are measured against the outcome without sensor noise, in noise sizes: 1 means as large as the noise.
+
+## Step 1 result
+
+**Passed on 22 December 2026.** The rules above were fixed before the five predictors were trained. The numbers come from `scripts/score_mystery.py`.
+
+| Set | Error | Baseline | Disagreement | Matched correlation (95% interval) |
+|---|---|---|---|---|
+| ordinary | 1.24 | 1.55 | 0.48 | +0.33 (0.28 to 0.39) |
+| heavy | 5.70 | 7.07 | 1.72 | **+0.39 (0.33 to 0.45)** |
+| zero gravity | 10.66 | 11.25 | 0.96 | +0.34 (0.31 to 0.37) |
+
+1. **Skill: yes.** 1.24 against 1.55 on ordinary boxes.
+2. **Learning from touch: yes.** On the sixth touch the error is 1.06 with the earlier touches shown and 1.60 with them hidden, a difference of 0.54 (0.49 to 0.60). With touches from another box it is 1.89.
+3. **Warning: yes.** +0.39 on heavy boxes, against a mark of 0.3.
+
+**The averages hide two things.** This was looked at after the score, so it is exploratory.
+
+| Set | Touch | Error | Disagreement | Matched correlation |
+|---|---|---|---|---|
+| heavy | nudge | 7.12 | 1.95 | +0.71 |
+| heavy | lift | 5.58 | 2.04 | +0.29 |
+| heavy | shake | 4.25 | 1.16 | +0.17 |
+| zero gravity | nudge | 27.52 | 0.95 | **-0.64** |
+| zero gravity | lift | 2.38 | 0.97 | +0.79 |
+| zero gravity | shake | 2.08 | 0.95 | +0.87 |
+
+- Nudges carry most of the result on heavy boxes.
+- **Zero-gravity nudges fail completely.** At the end of the 1.6 s recording, the five predict the box at 9 cm on average and differ by only 0.4 cm. It is really at 44 cm and still moving. Every nudged box in training stopped, so all five expect it to stop.
+
+**Limits.** Simulation only, assumed sensor noise, one network design. Disagreement on heavy boxes is far smaller than the error, so it ranks questions by risk but does not say how wrong an answer is. The three scored sets are now used up. Later steps need new boxes.
 
 ## The setup
 
@@ -97,7 +127,8 @@ Share of a property's variation that a decoder trained on the true answers recov
 |---|---|
 | `percy/mystery/boxes.py` | boxes and touches |
 | `percy/mystery/data.py` | making, saving and loading the data |
-| `percy/mystery/predictor.py` | **the network. Not written yet, on purpose: Adelynn writes it.** |
+| `percy/mystery/predictor.py` | the network, and loading the five trained ones |
+| `scripts/train_mystery.py` | training the five networks |
 | `percy/mystery/baseline.py` | the trivial predictor: what a touch does on average |
 | `percy/mystery/scoring.py` | the step 1 score |
 | `configs/default.yaml` | the `mystery` section |
@@ -105,11 +136,14 @@ Share of a property's variation that a decoder trained on the true answers recov
     uv run python scripts/make_mystery_data.py          # about 7 minutes with 4 processes
     uv run python scripts/check_touches.py              # what one touch reveals
     uv run python scripts/score_mystery.py --baseline   # the score to beat
-    uv run python scripts/score_mystery.py              # the real predictors, once they exist
+    uv run python scripts/train_mystery.py              # the five predictors, into runs/mystery/
+    uv run python scripts/score_mystery.py              # their score
 
-### Writing the predictor
+Run them from the top folder of the repository.
 
-`percy/mystery/predictor.py` describes the inputs and the output with their shapes. Two parts are open: the class `OutcomePredictor`, and `load_predictors()`, which returns the five trained networks. The training loop is open too. This gives the training questions:
+### Trying another predictor
+
+`percy/mystery/predictor.py` describes the inputs and the output with their shapes, and `load_predictors()` returns the trained networks. This gives the training questions:
 
     import torch
     from percy.mystery.data import Questions, Scaler, load_touches
