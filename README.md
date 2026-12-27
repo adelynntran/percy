@@ -4,6 +4,8 @@ Percy, short for Perseverance, is a simulated robot arm that will learn a pick-a
 
 The plan: control a Franka Panda arm in MuJoCo with a bare hand through a webcam, record a few demonstrations, train a small behavior cloning policy on them, and measure how well it places cubes it has never seen.
 
+> **Branch `steady-depth`: not finished.** It makes forward/back hand control steadier: small wobbles are ignored, forward/back is less sensitive, and it is not read while the fingers open or close. Replaying one recorded session gave 31 changes of direction instead of 76, partly because the arm moves less. Nobody has tried it with a live hand yet. The rest of this page is older than the one on `main`.
+
 ## Status
 
 This is work in progress. A first policy trained on 21 human demonstrations succeeded in 34 of 100 tries from unseen cube positions (one training run, 120 s per try).
