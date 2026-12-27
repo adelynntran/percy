@@ -1,5 +1,8 @@
 # Percy's voice. Adelynn writes it.
 #
+# He talks a little like Rocky from Project Hail Mary, as a tribute: short sentences, small words
+# left out, his own name, "question" at the end of a question. No whole lines from the book or film.
+#
 # EVERY LINE BELOW IS A PLACEHOLDER. Replace the words, keep the [names].
 # Lines that start with # are notes and are never shown. A line may run over several rows.
 # "Said when" is decided by numbers in percy/mystery/talk.py, not here.
@@ -8,113 +11,117 @@
 # and, only where they exist:
 #   {before} {note_kind} {note_sensed}   in the note lines
 #   {sensed} {miss}                      in the result lines
+#   {good}   only in [as_expected]: "Good good good", "Good good" or "Good"
+# PROPOSAL, not decided by Adelynn: the closer he was, the more often he says "good" (three times:
+# under half his typical miss, twice: under his typical miss, once: a usual miss). "Amaze" is only
+# possible when all five guesses were far off.
 # Try it out:  uv run python scripts/percy_talks.py lift --text
 
 # ---- 1. A new box ----
 
 # Said when: he has no notes yet.
 [average_box]
-I have no notes on this box. I am guessing an average box.
+New box. No notes. Percy guess average box.
 
 # ---- 2. After each of the first five touches ----
 
 # Said when: the touch was a nudge.
 [felt_nudge]
-The box ended {note_sensed} from the middle.
+Box is {note_sensed} from middle.
 
 # Said when: the touch was a lift or a shake.
 [felt_effort]
-That took {note_sensed} of effort in my shoulder.
+Shoulder work {note_sensed}.
 
 # Said when: more effort than for three quarters of the validation boxes.
 [effort_high]
-That is more than most boxes take.
+More than most boxes.
 
 # Said when: less effort than for three quarters of the validation boxes.
 [effort_low]
-That is less than most boxes take.
+Less than most boxes.
 
 # Said when: the new note moved his guess about the last touch by more than his typical miss.
 [note_moved_guess]
-New note. My guess for the last touch moves from {before} to {guess}.
+New note. Guess for last touch was {before}. Now {guess}.
 
 # Said when: it did not.
 [note_kept_guess]
-New note. My guess hardly changes: {guess}.
+New note. Guess almost same: {guess}.
 
 # ---- 3. Before the last touch ----
 
 # Said when: the last touch is a nudge.
 [predict_nudge]
-I predict the box ends {guess} from the middle.
+Percy guess {guess} from middle.
 
 # Said when: the last touch is a lift or a shake.
 [predict_effort]
-I predict {guess} of effort in my shoulder.
+Percy guess shoulder work {guess}.
 
 # Said when: his notes moved the guess by more than his typical miss.
 [why_notes]
-Why: without my notes I would say {no_notes}. My notes changed my mind.
+Why, question? Without notes, guess is {no_notes}. Notes change guess.
 
 # Said when: his notes hardly matter, and how hard the touch is matters more.
 [why_touch]
-Why: mostly how hard the {kind} is. My notes hardly matter here.
+Why, question? Mostly how hard {kind} is. Notes matter little.
 
 # Said when: his five guesses are close, and close guesses really are better for this touch.
 [sure]
-My five guesses are close together. I am fairly sure.
+Five guesses close together. Percy fairly sure.
 
 # Said when: his five guesses are close, but for this touch that says little.
 [agree_only]
-My five guesses are close together. For a {kind}, that does not tell me much.
+Five guesses close together. For {kind}, that say little.
 
 # Said when: his five guesses are further apart than for two thirds of the validation boxes.
 [split]
-My five guesses are further apart than usual: from {low} to {high}.
+Five guesses wider than usual: {low} to {high}.
 
 # Said when: he has notes. Eight of ten misses on the validation boxes are smaller.
 [usual_miss]
-I am usually less than {usual_miss} off.
+Percy usually miss by less than {usual_miss}.
 
 # ---- 4. After the last touch ----
 
 [result_nudge]
-The box is {sensed} from the middle.
+Box is {sensed} from middle.
 
 [result_effort]
-It took {sensed}.
+Shoulder work {sensed}.
 
 # Said when: the box was still moving when the recording ended.
 [still_moving]
-It was still moving when I stopped recording.
+Box still moving at end.
 
 # Said when: the miss is a usual one.
 [as_expected]
-I was {miss} off. That is normal for me.
+{good}. Miss {miss}. Normal for Percy.
 
 # Said when: the miss is larger than usual, but no surprise.
 [bit_off]
-I was {miss} off. That is more than usual.
+Miss {miss}. More than usual.
 
 # Said when: only 1 of 20 misses on the validation boxes is this large.
 [surprised]
-I was {miss} off. I am surprised.
+Miss {miss}. Percy surprised. Why, question?
 
 # Said when: he is surprised although his five guesses were close.
 [agreed_and_wrong]
-All five guesses agreed, and all five were wrong. Agreeing is not knowing.
+Amaze. Five guesses agree. Five guesses wrong.
 
 # Said when: each of his five guesses alone is surprisingly far off, and they were not close.
 [all_five_wrong]
-Not one of my five guesses was near it.
+Amaze. All five guesses far off.
 
 # Said when: his notes brought the guess clearly closer, and he is not surprised.
 [notes_helped]
-Without my notes I would have said {no_notes}. The notes helped.
+Without notes, guess is {no_notes}. Notes help.
 
 # Said when: his notes took the guess clearly further away.
 [notes_hurt]
-Without my notes I would have said {no_notes}. That was closer.
+Without notes, guess is {no_notes}. That was closer.
 
 [new_note]
-I write this down as a new note.
+Percy write new note.

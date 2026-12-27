@@ -90,6 +90,13 @@ def test_notes_do_not_help_while_he_is_still_far_off():
     assert "notes_helped" not in dict(speak("result", lost, WORDS, LIMITS))
 
 
+@pytest.mark.parametrize("miss, words", [
+    (0.02, "Good good good"), (0.04, "Good good"), (0.09, "Good")])
+def test_the_closer_he_was_the_more_often_he_says_good(miss, words):
+    close = replace(LIFT_NOW, sensed=LIFT_NOW.guess + miss)
+    assert say("as_expected", close, WORDS | {"as_expected": "{good}"}, LIMITS) == words
+
+
 def test_exactly_one_verdict_after_every_result():
     for sensed in np.linspace(0.0, 1.5, 301):
         said = dict(speak("result", replace(LIFT_NOW, sensed=float(sensed)), WORDS, LIMITS))
@@ -100,7 +107,7 @@ def test_the_shipped_words_and_limits_fit_together():
     words, limits = load_lines(), load_limits()
     for name, (true, _) in EXAMPLES.items():
         text = words[name].format(**dict.fromkeys(
-            "kind notes guess low high no_notes before usual_miss note_kind note_sensed sensed miss"
+            "kind notes guess low high no_notes before usual_miss note_kind note_sensed sensed miss good"
             .split(), "x"))
         assert "{" not in text
     assert set(limits) == set(KINDS)
@@ -115,6 +122,11 @@ def test_the_shipped_words_and_limits_fit_together():
     ("surprised", "Is gravity off?", "gravity"),
     ("agree_only", "I am sure.", "only allowed in sure"),
     ("as_expected", "What a surprise.", "only allowed in"),
+    ("felt_nudge", "Percy see box.", "camera"),
+    ("average_box", "Percy want try lift.", "choose"),
+    ("surprised", "Amaze!", "only allowed in"),
+    ("bit_off", "{good}.", "only allowed in"),
+    ("bit_off", "Good good good.", "only allowed in"),
     ("new_note", "I learned {everything}.", "Possible"),
 ])
 def test_untrue_words_are_refused(tmp_path, name, text, reason):

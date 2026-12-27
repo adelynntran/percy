@@ -171,15 +171,17 @@ CONDITIONS = {name: rule for moment in LINES.values() for name, rule in moment.i
 NEVER = {
     r"\b(weigh\w*|heav\w*|light(er|est)?|mass|grams?|kg)\b": "he never predicts a weight",
     r"\b(friction|slipper\w*|sticky|grippy)\b": "he never predicts slipperiness",
-    r"\b(camera|eyes?|i (can )?see|i saw|looks? like)\b": "he has no camera",
-    r"\bi (choose|chose|pick|picked|want to try|decided)\b": "he does not choose his touches yet",
+    r"\b(camera|eyes?|(i|percy) (can )?see|(i|percy) saw|looks? like)\b": "he has no camera",
+    r"\b(i|percy) (choose|chose|pick|picked|want( to)? try|decided?)\b": "he does not choose his touches yet",
     r"\b(gravity|space)\b": "nobody tells him that gravity is off",
 }
 # Words that only fit where their condition is true.
 ONLY_IN = {r"(?<!not )\b(sure|certain|confident)\b": {"sure"},
-           r"\bsurpris\w*": {"surprised", "agreed_and_wrong"}}
+           r"\bsurpris\w*": {"surprised", "agreed_and_wrong"},
+           r"\bamaz\w*": {"agreed_and_wrong", "all_five_wrong"},
+           r"\bgood\b": {"as_expected"}}  # {good} counts the repeats
 FIELDS = {"kind", "notes", "guess", "low", "high", "no_notes", "before", "usual_miss", "note_kind",
-          "note_sensed", "sensed", "miss"}
+          "note_sensed", "sensed", "miss", "good"}
 
 
 def load_lines(path: Path = LINES_FILE) -> dict[str, str]:
@@ -211,6 +213,8 @@ def load_lines(path: Path = LINES_FILE) -> dict[str, str]:
         for pattern, reason in NEVER.items():
             if found := re.search(pattern, plain):
                 raise ValueError(f'[{name}] may not say "{found[0]}": {reason}')
+        if "{good}" in text and name != "as_expected":
+            raise ValueError(f"{{good}} is only allowed in [as_expected], not in [{name}]")
         for pattern, allowed in ONLY_IN.items():
             if name not in allowed and (found := re.search(pattern, plain)):
                 raise ValueError(f'"{found[0]}" is only allowed in {", ".join(sorted(allowed))}, '
@@ -227,7 +231,12 @@ def _fields(t: Thought, limits: Limits) -> dict[str, str]:
         if value is None or kind is None:
             return "?"
         return f"{value:.1f} cm" if kind == "nudge" else f"{value:.2f} Nm"
-    return {"kind": t.kind, "notes": str(t.notes), "note_kind": str(t.note_kind),
+    good = ""
+    if t.sensed is not None and t.miss <= limits[t.kind]["usual_miss"]:
+        typical = limits[t.kind]["typical_miss"]
+        times = 3 if t.miss <= typical / 2 else 2 if t.miss <= typical else 1
+        good = " ".join(["good"] * times).capitalize()
+    return {"good": good, "kind": t.kind, "notes": str(t.notes), "note_kind": str(t.note_kind),
             "guess": show(t.guess, t.kind), "low": show(min(t.guesses), t.kind),
             "high": show(max(t.guesses), t.kind), "no_notes": show(t.no_notes, t.kind),
             "before": show(t.before, t.kind), "sensed": show(t.sensed, t.kind),

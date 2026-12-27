@@ -2,6 +2,8 @@
 
 Percy says what he senses, what he expects and why. No language model writes or picks a line. Each line has a condition made of numbers, and it is said only when that condition is true. The words are written by hand in [configs/percy_lines.txt](../configs/percy_lines.txt). **At the moment they are placeholders.**
 
+The way he talks is a tribute to Rocky from *Project Hail Mary*: short sentences, small words left out, his own name, "question" at the end of a question. No whole lines from the book or the film are used. The style is borrowed. What he says is computed.
+
     uv run python scripts/percy_talks.py lift            # makes a video and opens it
     uv run python scripts/percy_talks.py zero_gravity
     uv run python scripts/percy_talks.py lift --text     # only the words
@@ -16,7 +18,7 @@ Box 5 of the validation set. Percy touches it five times and must then predict a
 
     -0.509 -0.487 -0.496 -0.536 -0.508 -0.372 -0.505 -0.459 -0.489 -0.425   Nm
 
-The minus sign is only the direction. The readings jump because the sensor is noisy. Their average is 0.48 Nm, so he says: *"That took 0.48 Nm of effort in my shoulder."*
+The minus sign is only the direction. The readings jump because the sensor is noisy. Their average is 0.48 Nm, so he says: *"Shoulder work 0.48 Nm."*
 
 **2. He writes a note.** A network cannot compare Nm with metres, so each number is first rescaled: subtract the average of that sensor over all training touches, divide by how much it usually varies. For the last reading of joint 2 that is (-0.425 + 0.491) / 3.327 = 0.02. The 320 rescaled numbers, plus 4 that say which touch it was, go into the first half of the network. Out come 64 numbers. That is one note. The first four of them:
 
@@ -31,7 +33,7 @@ Nobody decided what these numbers mean. Training did.
 
     0.374  0.467  0.489  0.472  0.513   Nm
 
-His guess is their average, 0.463. He says: *"I predict 0.46 Nm of effort in my shoulder."*
+His guess is their average, 0.463. He says: *"Percy guess shoulder work 0.46 Nm."*
 
 **5. He asks why.** The same question is asked again with fewer notes. Everything else stays the same, so any change comes from the notes.
 
@@ -40,11 +42,11 @@ His guess is their average, 0.463. He says: *"I predict 0.46 Nm of effort in my 
 | Guess, Nm | 0.664 | 0.332 | 0.387 | 0.462 | 0.450 | 0.463 |
 | Spread of the five | 0.012 | 0.075 | 0.051 | 0.052 | 0.042 | 0.053 |
 
-The notes moved the guess by 0.20 Nm. That is more than his typical miss for a lift, 0.051 Nm. So this is true and he may say it: *"Why: without my notes I would say 0.66 Nm. My notes changed my mind."* If the move had been smaller, he would have to say something else.
+The notes moved the guess by 0.20 Nm. That is more than his typical miss for a lift, 0.051 Nm. So this is true and he may say it: *"Why, question? Without notes, guess is 0.66 Nm. Notes change guess."* If the move had been smaller, he would have to say something else.
 
-**6. How sure is he?** The spread is the standard deviation of the five guesses: how far a guess typically is from their average. Here it is 0.053 Nm. On the validation boxes, the third with the widest spreads starts at 0.051. So he may not say "sure". He says: *"My five guesses are further apart than usual."*
+**6. How sure is he?** The spread is the standard deviation of the five guesses: how far a guess typically is from their average. Here it is 0.053 Nm. On the validation boxes, the third with the widest spreads starts at 0.051. So he may not say "sure". He says: *"Five guesses wider than usual: 0.37 Nm to 0.51 Nm."*
 
-**7. He tries it.** The lift takes 0.410 Nm. He was 0.05 off. On the validation boxes 80% of his misses are below 0.10, so: *"That is normal for me."* The guess without notes was 0.25 off, so: *"The notes helped."*
+**7. He tries it.** The lift takes 0.410 Nm. He was 0.05 off. On the validation boxes 80% of his misses are below 0.10, so: *"Good. Miss 0.05 Nm. Normal for Percy."* The guess without notes was 0.25 off, so: *"Notes help."*
 
 Look at the table again. The spread was **smallest with no notes at all**, when he was most wrong. All five networks then predict an average box, so of course they agree. That is why he may not call himself sure before he has touched anything.
 
@@ -62,13 +64,15 @@ Look at the table again. The spread was **smallest with no notes at all**, when 
 
 "Close" is the third of predictions with the smallest spread. Percy may say **"sure" only for lifts.** Only there do close guesses miss at most two thirds of what wide ones do. That two thirds is a choice, made after seeing these validation numbers. Shakes just fail it.
 
+**A proposal, not decided yet:** the number of times he says "good" shows how close he was. Three times means less than half his typical miss, twice less than his typical miss, once a usual miss. "Amaze" is only possible when all five guesses were far off.
+
 ## The replay where he is wrong
 
 In zero gravity a nudged box never stops. Percy is not told. In the replay he predicts 13.7 cm and the box is at 61.1 cm, still moving. He gives his usual miss, 0.7 cm, because that is what practice on Earth taught him.
 
 The replay corrected our own story. We expected "all five agree, and all five are wrong". By his own limits they do not agree closely: their spread is 0.5 cm, and 0.145 already counts as wide. The same holds for 88% of the last nudges in the zero gravity set. So his doubt does grow a little, but by millimetres, while the error grows to tens of centimetres. All five were badly wrong on all 105 of those nudges.
 
-Two rules were changed **after** seeing this replay: a line for "none of the five was near it" was added, and "the notes helped" is no longer allowed while he is still surprised. The limits were not touched.
+Two rules were changed **after** seeing this replay: a line for "all five guesses far off" was added, and "notes help" is no longer allowed while he is still surprised. The limits were not touched.
 
 ## The boxes shown
 
@@ -76,7 +80,7 @@ Each replay shows the first box in its set whose last planned touch is of the ri
 
 ## What he is not allowed to say
 
-- That a box is heavy, light or slippery. He never predicts weight or friction. "It took more effort than most boxes" is fine.
+- That a box is heavy, light or slippery. He never predicts weight or friction. "More effort than most boxes" is fine.
 - That he sees something. He has no camera. He is given the position of the box.
 - That he chose a touch or wants to try one. In step 1 the touches are random.
 - That he is sure before his first touch, or whenever his guesses are not close.
