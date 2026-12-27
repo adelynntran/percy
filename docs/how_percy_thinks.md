@@ -2,7 +2,7 @@
 
 Percy says what he senses, what he expects and why. No language model writes or picks a line. Each line has a condition made of numbers, and it is said only when that condition is true. The words are written by hand in [configs/percy_lines.txt](../configs/percy_lines.txt). **At the moment they are placeholders.**
 
-The way he talks is a tribute to Rocky from *Project Hail Mary*: short sentences, small words left out, his own name, "question" at the end of a question. No whole lines from the book or the film are used. The style is borrowed. What he says is computed.
+Inspired by Adelynn's love for the novel and the movie *Project Hail Mary*. The way Percy talks is a tribute to Rocky: short sentences, small words left out, his own name, "question" at the end of a question. No whole lines from the book or the movie are used. The style is borrowed. What he says is computed.
 
     uv run python scripts/percy_talks.py lift            # makes a video and opens it
     uv run python scripts/percy_talks.py zero_gravity
@@ -64,7 +64,24 @@ Look at the table again. The spread was **smallest with no notes at all**, when 
 
 "Close" is the third of predictions with the smallest spread. Percy may say **"sure" only for lifts.** Only there do close guesses miss at most two thirds of what wide ones do. That two thirds is a choice, made after seeing these validation numbers. Shakes just fail it.
 
-**A proposal, not decided yet:** the number of times he says "good" shows how close he was. Three times means less than half his typical miss, twice less than his typical miss, once a usual miss. "Amaze" is only possible when all five guesses were far off.
+## Good good good, bad bad bad, amaze
+
+After each try he repeats a word to show how close he was. The limits come from the same validation boxes.
+
+| He says | When | Nudge | Lift |
+|---|---|---|---|
+| Good good good | among his closest 20% | up to 0.13 cm | up to 0.019 Nm |
+| Good good | better than his typical miss | up to 0.34 cm | up to 0.051 Nm |
+| Good | a usual miss | up to 0.69 cm | up to 0.100 Nm |
+| Bad | worse than 80% | up to 1.01 cm | up to 0.152 Nm |
+| Bad bad | worse than 90% | up to 1.41 cm | up to 0.198 Nm |
+| Bad bad bad | worse than 95% | more | more |
+
+**Amaze** is for both extremes, and always stands beside "good" or "bad" so that people can tell which. The good one: among his closest 5%, which is within 0.029 cm for a nudge and 0.004 Nm for a lift. The bad one: among his worst 5%, and each of the five guesses alone is that far off too.
+
+On the validation boxes "amaze" comes up after 100 of 1200 tries: 62 good ones and 38 bad ones.
+
+A good "amaze" is partly luck. Those limits are much smaller than the noise of his own sensors, about 0.2 cm for one position reading. He may be amazed that it matched. It does not prove that he understood the box better.
 
 ## The replay where he is wrong
 
@@ -72,7 +89,7 @@ In zero gravity a nudged box never stops. Percy is not told. In the replay he pr
 
 The replay corrected our own story. We expected "all five agree, and all five are wrong". By his own limits they do not agree closely: their spread is 0.5 cm, and 0.145 already counts as wide. The same holds for 88% of the last nudges in the zero gravity set. So his doubt does grow a little, but by millimetres, while the error grows to tens of centimetres. All five were badly wrong on all 105 of those nudges.
 
-Two rules were changed **after** seeing this replay: a line for "all five guesses far off" was added, and "notes help" is no longer allowed while he is still surprised. The limits were not touched.
+Two rules were changed **after** seeing this replay: a line for "all five guesses far off" was added, and "notes help" is no longer allowed while he is still surprised. The scale for "good", "bad" and "amaze" was also added later, with round percentages of the validation misses. The limits that existed before were not touched.
 
 ## The boxes shown
 

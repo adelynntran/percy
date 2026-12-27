@@ -114,6 +114,11 @@ def _close(t: Thought, m: Limits) -> bool:
     return t.notes > 0 and t.spread <= m[t.kind]["close"]
 
 
+def _all_far(t: Thought, m: Limits) -> bool:
+    """The average is surprisingly far off, and so is each of the five guesses alone."""
+    return min(t.miss, *(abs(g - t.sensed) for g in t.guesses)) > m[t.kind]["surprise"]
+
+
 def _effort(t: Thought) -> bool:
     return t.note_kind in ("lift", "shake")
 
@@ -147,12 +152,13 @@ LINES: dict[str, dict[str, Callable[[Thought, Limits], bool]]] = {
         "result_nudge": lambda t, m: t.kind == "nudge",
         "result_effort": lambda t, m: t.kind != "nudge",
         "still_moving": lambda t, m: t.moving is not None and t.moving > m["nudge"]["moving"],
-        "as_expected": lambda t, m: t.miss <= m[t.kind]["usual_miss"],
+        # Exactly one of these six is the verdict.
+        "spot_on": lambda t, m: t.miss <= m[t.kind]["spot_on"],
+        "as_expected": lambda t, m: m[t.kind]["spot_on"] < t.miss <= m[t.kind]["usual_miss"],
         "bit_off": lambda t, m: m[t.kind]["usual_miss"] < t.miss <= m[t.kind]["surprise"],
-        "surprised": lambda t, m: t.miss > m[t.kind]["surprise"],
-        "agreed_and_wrong": lambda t, m: _close(t, m) and t.miss > m[t.kind]["surprise"],
-        "all_five_wrong": lambda t, m: (not _close(t, m) and min(
-            abs(g - t.sensed) for g in t.guesses) > m[t.kind]["surprise"]),
+        "surprised": lambda t, m: t.miss > m[t.kind]["surprise"] and not _all_far(t, m),
+        "agreed_and_wrong": lambda t, m: _all_far(t, m) and _close(t, m),
+        "all_five_wrong": lambda t, m: _all_far(t, m) and not _close(t, m),
         # Not when he is surprised: "the notes helped" would hide that he is still far off.
         "notes_helped": lambda t, m: (t.miss <= m[t.kind]["surprise"]
                                       and abs(t.no_notes - t.sensed) - t.miss
@@ -174,14 +180,16 @@ NEVER = {
     r"\b(camera|eyes?|(i|percy) (can )?see|(i|percy) saw|looks? like)\b": "he has no camera",
     r"\b(i|percy) (choose|chose|pick|picked|want( to)? try|decided?)\b": "he does not choose his touches yet",
     r"\b(gravity|space)\b": "nobody tells him that gravity is off",
+    r"\b(good|bad)\b": "how often he says it is measured, so write {good} or {bad}",
 }
 # Words that only fit where their condition is true.
-ONLY_IN = {r"(?<!not )\b(sure|certain|confident)\b": {"sure"},
-           r"\bsurpris\w*": {"surprised", "agreed_and_wrong"},
-           r"\bamaz\w*": {"agreed_and_wrong", "all_five_wrong"},
-           r"\bgood\b": {"as_expected"}}  # {good} counts the repeats
+WRONG = {"surprised", "agreed_and_wrong", "all_five_wrong"}
+AMAZED = {"spot_on", "agreed_and_wrong", "all_five_wrong"}
+ONLY_IN = {r"(?<!not )\b(sure|certain|confident)\b": {"sure"}, r"\bsurpris\w*": WRONG,
+           r"\bamaz\w*": AMAZED,
+           r"{good}": {"spot_on", "as_expected"}, r"{bad}": {"bit_off"} | WRONG}
 FIELDS = {"kind", "notes", "guess", "low", "high", "no_notes", "before", "usual_miss", "note_kind",
-          "note_sensed", "sensed", "miss", "good"}
+          "note_sensed", "sensed", "miss", "good", "bad"}
 
 
 def load_lines(path: Path = LINES_FILE) -> dict[str, str]:
@@ -213,12 +221,13 @@ def load_lines(path: Path = LINES_FILE) -> dict[str, str]:
         for pattern, reason in NEVER.items():
             if found := re.search(pattern, plain):
                 raise ValueError(f'[{name}] may not say "{found[0]}": {reason}')
-        if "{good}" in text and name != "as_expected":
-            raise ValueError(f"{{good}} is only allowed in [as_expected], not in [{name}]")
         for pattern, allowed in ONLY_IN.items():
-            if name not in allowed and (found := re.search(pattern, plain)):
+            if name not in allowed and (found := re.search(pattern, text.lower())):
                 raise ValueError(f'"{found[0]}" is only allowed in {", ".join(sorted(allowed))}, '
                                  f"not in [{name}]")
+        if re.search(r"\bamaz", plain) and not re.search(r"{(good|bad)}", text):
+            raise ValueError(f"[{name}]: amaze needs {{good}} or {{bad}} beside it, so that people "
+                             "can tell which kind it is")
     return lines
 
 
@@ -226,17 +235,24 @@ def load_limits(path: Path = LIMITS_FILE) -> Limits:
     return json.loads(path.read_text())["limits"]
 
 
+def score(t: Thought, limits: Limits, word: str) -> str:
+    """More "good": closer. More "bad": further off. Empty if the word does not fit."""
+    if t.sensed is None:
+        return ""
+    m = limits[t.kind]
+    if word == "good":
+        times = sum(t.miss <= m[limit] for limit in ("great", "typical_miss", "usual_miss"))
+    else:
+        times = sum(t.miss > m[limit] for limit in ("usual_miss", "bad_bad", "surprise"))
+    return " ".join([word] * times).capitalize()
+
+
 def _fields(t: Thought, limits: Limits) -> dict[str, str]:
     def show(value: float | None, kind: str | None) -> str:
         if value is None or kind is None:
             return "?"
         return f"{value:.1f} cm" if kind == "nudge" else f"{value:.2f} Nm"
-    good = ""
-    if t.sensed is not None and t.miss <= limits[t.kind]["usual_miss"]:
-        typical = limits[t.kind]["typical_miss"]
-        times = 3 if t.miss <= typical / 2 else 2 if t.miss <= typical else 1
-        good = " ".join(["good"] * times).capitalize()
-    return {"good": good, "kind": t.kind, "notes": str(t.notes), "note_kind": str(t.note_kind),
+    return {"good": score(t, limits, "good"), "bad": score(t, limits, "bad"), "kind": t.kind, "notes": str(t.notes), "note_kind": str(t.note_kind),
             "guess": show(t.guess, t.kind), "low": show(min(t.guesses), t.kind),
             "high": show(max(t.guesses), t.kind), "no_notes": show(t.no_notes, t.kind),
             "before": show(t.before, t.kind), "sensed": show(t.sensed, t.kind),

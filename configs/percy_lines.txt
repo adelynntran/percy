@@ -1,7 +1,8 @@
 # Percy's voice. Adelynn writes it.
 #
-# He talks a little like Rocky from Project Hail Mary, as a tribute: short sentences, small words
-# left out, his own name, "question" at the end of a question. No whole lines from the book or film.
+# Inspired by Adelynn's love for the novel and the movie Project Hail Mary. He talks a little like
+# Rocky: short sentences, small words left out, his own name, "question" at the end of a question.
+# No whole lines from the book or the movie.
 #
 # EVERY LINE BELOW IS A PLACEHOLDER. Replace the words, keep the [names].
 # Lines that start with # are notes and are never shown. A line may run over several rows.
@@ -11,10 +12,11 @@
 # and, only where they exist:
 #   {before} {note_kind} {note_sensed}   in the note lines
 #   {sensed} {miss}                      in the result lines
-#   {good}   only in [as_expected]: "Good good good", "Good good" or "Good"
-# PROPOSAL, not decided by Adelynn: the closer he was, the more often he says "good" (three times:
-# under half his typical miss, twice: under his typical miss, once: a usual miss). "Amaze" is only
-# possible when all five guesses were far off.
+#   {good}   in [spot_on] and [as_expected]: "Good good good" (closest) to "Good"
+#   {bad}    in [bit_off] and the three lines after it: "Bad" to "Bad bad bad" (furthest off)
+# How often he says it is measured, so good and bad may only be written as {good} and {bad}.
+# "Amaze" is for both extremes and needs {good} or {bad} beside it: in [spot_on],
+# [agreed_and_wrong] and [all_five_wrong].
 # Try it out:  uv run python scripts/percy_talks.py lift --text
 
 # ---- 1. A new box ----
@@ -95,25 +97,31 @@ Shoulder work {sensed}.
 [still_moving]
 Box still moving at end.
 
+# Of the next six lines he says exactly one.
+
+# Said when: closer than 19 of 20 misses on the validation boxes.
+[spot_on]
+Amaze. {good}. Miss only {miss}.
+
 # Said when: the miss is a usual one.
 [as_expected]
 {good}. Miss {miss}. Normal for Percy.
 
 # Said when: the miss is larger than usual, but no surprise.
 [bit_off]
-Miss {miss}. More than usual.
+{bad}. Miss {miss}. More than usual.
 
 # Said when: only 1 of 20 misses on the validation boxes is this large.
 [surprised]
-Miss {miss}. Percy surprised. Why, question?
+{bad}. Miss {miss}. Percy surprised.
 
-# Said when: he is surprised although his five guesses were close.
+# Said when: that is also true for each of his five guesses, and they were close together.
 [agreed_and_wrong]
-Amaze. Five guesses agree. Five guesses wrong.
+Amaze. {bad}. Miss {miss}. Five guesses agree. Five guesses wrong.
 
-# Said when: each of his five guesses alone is surprisingly far off, and they were not close.
+# Said when: that is also true for each of his five guesses, and they were not close together.
 [all_five_wrong]
-Amaze. All five guesses far off.
+Amaze. {bad}. Miss {miss}. All five guesses far off. Why, question?
 
 # Said when: his notes brought the guess clearly closer, and he is not surprised.
 [notes_helped]

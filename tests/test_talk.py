@@ -12,9 +12,9 @@ from percy.mystery.talk import (
     load_lines, pick_box, say, speak,
 )
 
-NUDGE = dict(typical_miss=0.3, usual_miss=0.7, surprise=1.4, close=0.1, wide=0.2, moving=0.4,
+NUDGE = dict(spot_on=0.03, great=0.1, typical_miss=0.3, usual_miss=0.7, bad_bad=1.0, surprise=1.4, close=0.1, wide=0.2, moving=0.4,
              close_means_better=False)
-EFFORT = dict(typical_miss=0.05, usual_miss=0.1, surprise=0.2, close=0.04, wide=0.06,
+EFFORT = dict(spot_on=0.005, great=0.015, typical_miss=0.05, usual_miss=0.1, bad_bad=0.15, surprise=0.2, close=0.04, wide=0.06,
               effort_low=0.4, effort_high=0.9, close_means_better=True)
 LIMITS = {"nudge": NUDGE, "lift": EFFORT, "shake": EFFORT | {"close_means_better": False}}
 
@@ -51,7 +51,9 @@ EXAMPLES = {
     "still_moving": (replace(NUDGE_NOW, moving=5.0), NUDGE_NOW),
     "as_expected": (LIFT_NOW, replace(LIFT_NOW, sensed=0.65)),
     "bit_off": (replace(LIFT_NOW, sensed=0.65), LIFT_NOW),
-    "surprised": (replace(NUDGE_NOW, sensed=40.0), NUDGE_NOW),
+    "spot_on": (replace(LIFT_NOW, sensed=0.503), LIFT_NOW),
+    # surprised: the average is 1.5 cm off, but one of the five guesses is nearer
+    "surprised": (replace(NUDGE_NOW, sensed=9.5, guesses=guesses(8.0, 0.5)), NUDGE_NOW),
     "agreed_and_wrong": (replace(NUDGE_NOW, sensed=40.0),
                          replace(NUDGE_NOW, sensed=40.0, guesses=guesses(8.0, 0.15))),
     "all_five_wrong": (replace(NUDGE_NOW, sensed=40.0, guesses=guesses(8.0, 0.5)),
@@ -90,24 +92,32 @@ def test_notes_do_not_help_while_he_is_still_far_off():
     assert "notes_helped" not in dict(speak("result", lost, WORDS, LIMITS))
 
 
-@pytest.mark.parametrize("miss, words", [
-    (0.02, "Good good good"), (0.04, "Good good"), (0.09, "Good")])
-def test_the_closer_he_was_the_more_often_he_says_good(miss, words):
-    close = replace(LIFT_NOW, sensed=LIFT_NOW.guess + miss)
-    assert say("as_expected", close, WORDS | {"as_expected": "{good}"}, LIMITS) == words
+@pytest.mark.parametrize("name, miss, words", [
+    ("spot_on", 0.003, "Good good good"), ("as_expected", 0.01, "Good good good"),
+    ("as_expected", 0.04, "Good good"), ("as_expected", 0.09, "Good"),
+    ("bit_off", 0.12, "Bad"), ("bit_off", 0.18, "Bad bad"), ("all_five_wrong", 0.4, "Bad bad bad")])
+def test_repeats_measure_how_close_he_was(name, miss, words):
+    result = replace(LIFT_NOW, guesses=guesses(0.5, 0.05), sensed=0.5 + miss)
+    texts = WORDS | {name: "{good}{bad}"}
+    assert say(name, result, texts, LIMITS) == words
 
 
-def test_exactly_one_verdict_after_every_result():
+VERDICTS = {"spot_on", "as_expected", "bit_off", "surprised", "agreed_and_wrong", "all_five_wrong"}
+
+
+@pytest.mark.parametrize("spread", [0.02, 0.05, 0.15])
+def test_exactly_one_verdict_after_every_result(spread):
     for sensed in np.linspace(0.0, 1.5, 301):
-        said = dict(speak("result", replace(LIFT_NOW, sensed=float(sensed)), WORDS, LIMITS))
-        assert len({"as_expected", "bit_off", "surprised"} & set(said)) == 1
+        result = replace(LIFT_NOW, guesses=guesses(0.5, spread), sensed=float(sensed))
+        said = dict(speak("result", result, WORDS, LIMITS))
+        assert len(VERDICTS & set(said)) == 1
 
 
 def test_the_shipped_words_and_limits_fit_together():
     words, limits = load_lines(), load_limits()
     for name, (true, _) in EXAMPLES.items():
         text = words[name].format(**dict.fromkeys(
-            "kind notes guess low high no_notes before usual_miss note_kind note_sensed sensed miss good"
+            "kind notes guess low high no_notes before usual_miss note_kind note_sensed sensed miss good bad"
             .split(), "x"))
         assert "{" not in text
     assert set(limits) == set(KINDS)
@@ -126,7 +136,10 @@ def test_the_shipped_words_and_limits_fit_together():
     ("average_box", "Percy want try lift.", "choose"),
     ("surprised", "Amaze!", "only allowed in"),
     ("bit_off", "{good}.", "only allowed in"),
-    ("bit_off", "Good good good.", "only allowed in"),
+    ("bit_off", "Good good good.", "measured"),
+    ("as_expected", "{bad}.", "only allowed in"),
+    ("spot_on", "Amaze!", "beside it"),
+    ("as_expected", "Amaze. {good}.", "only allowed in"),
     ("new_note", "I learned {everything}.", "Possible"),
 ])
 def test_untrue_words_are_refused(tmp_path, name, text, reason):

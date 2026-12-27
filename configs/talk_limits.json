@@ -1,9 +1,12 @@
 {
-  "about": "Made by scripts/set_talk_limits.py from the validation boxes only. Nudge in cm, lift and shake in Nm. typical_miss, usual_miss, surprise: 50, 80 and 95% of misses are smaller. close, wide: the lowest and highest third of spreads.",
+  "about": "Made by scripts/set_talk_limits.py from the validation boxes only. Nudge in cm, lift and shake in Nm. spot_on, great, typical_miss, usual_miss, bad_bad, surprise: 5, 20, 50, 80, 90 and 95% of misses are smaller. close, wide: the lowest and highest third of spreads.",
   "limits": {
     "nudge": {
+      "spot_on": 0.029,
+      "great": 0.129,
       "typical_miss": 0.338,
       "usual_miss": 0.691,
+      "bad_bad": 1.006,
       "surprise": 1.405,
       "close": 0.108,
       "wide": 0.145,
@@ -13,8 +16,11 @@
       "moving": 0.386
     },
     "lift": {
+      "spot_on": 0.004,
+      "great": 0.019,
       "typical_miss": 0.051,
       "usual_miss": 0.1,
+      "bad_bad": 0.152,
       "surprise": 0.198,
       "close": 0.037,
       "wide": 0.051,
@@ -25,8 +31,11 @@
       "effort_high": 0.921
     },
     "shake": {
+      "spot_on": 0.006,
+      "great": 0.023,
       "typical_miss": 0.055,
       "usual_miss": 0.11,
+      "bad_bad": 0.15,
       "surprise": 0.189,
       "close": 0.038,
       "wide": 0.054,
