@@ -83,7 +83,7 @@ On 20 scripted demonstrations, three training runs succeeded in 80, 73 and 55 of
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). The downloaded models and packages keep their own licences, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+All rights reserved, please ask before using this code. The downloaded models and packages keep their own licences, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Credits
 
