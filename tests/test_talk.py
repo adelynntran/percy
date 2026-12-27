@@ -54,6 +54,8 @@ EXAMPLES = {
     "surprised": (replace(NUDGE_NOW, sensed=40.0), NUDGE_NOW),
     "agreed_and_wrong": (replace(NUDGE_NOW, sensed=40.0),
                          replace(NUDGE_NOW, sensed=40.0, guesses=guesses(8.0, 0.15))),
+    "all_five_wrong": (replace(NUDGE_NOW, sensed=40.0, guesses=guesses(8.0, 0.5)),
+                       replace(NUDGE_NOW, sensed=10.0, guesses=guesses(8.0, 1.0))),
     "notes_helped": (LIFT_NOW, replace(LIFT_NOW, sensed=0.70)),
     "notes_hurt": (replace(LIFT_NOW, sensed=0.70), LIFT_NOW),
     "new_note": (LIFT_NOW, replace(LIFT_NOW, sensed=None)),
@@ -81,6 +83,11 @@ def test_without_notes_he_is_never_sure_however_close_the_guesses_are():
     new = replace(LIFT_NOW, notes=0, guesses=(0.5,) * 5, no_notes=0.5)
     said = dict(speak("meet", new, WORDS, LIMITS)) | dict(speak("predict", new, WORDS, LIMITS))
     assert "average_box" in said and not {"sure", "agree_only", "usual_miss"} & set(said)
+
+
+def test_notes_do_not_help_while_he_is_still_far_off():
+    lost = replace(NUDGE_NOW, no_notes=5.0, sensed=40.0)  # 3 cm closer, still 32 cm off
+    assert "notes_helped" not in dict(speak("result", lost, WORDS, LIMITS))
 
 
 def test_exactly_one_verdict_after_every_result():

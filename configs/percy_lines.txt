@@ -68,9 +68,9 @@ My five guesses are close together. I am fairly sure.
 [agree_only]
 My five guesses are close together. For a {kind}, that does not tell me much.
 
-# Said when: his five guesses are far apart.
+# Said when: his five guesses are further apart than for two thirds of the validation boxes.
 [split]
-My five guesses do not agree: from {low} to {high}.
+My five guesses are further apart than usual: from {low} to {high}.
 
 # Said when: he has notes. Eight of ten misses on the validation boxes are smaller.
 [usual_miss]
@@ -104,7 +104,11 @@ I was {miss} off. I am surprised.
 [agreed_and_wrong]
 All five guesses agreed, and all five were wrong. Agreeing is not knowing.
 
-# Said when: his notes brought the guess clearly closer.
+# Said when: each of his five guesses alone is surprisingly far off, and they were not close.
+[all_five_wrong]
+Not one of my five guesses was near it.
+
+# Said when: his notes brought the guess clearly closer, and he is not surprised.
 [notes_helped]
 Without my notes I would have said {no_notes}. The notes helped.
 

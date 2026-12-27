@@ -151,7 +151,11 @@ LINES: dict[str, dict[str, Callable[[Thought, Limits], bool]]] = {
         "bit_off": lambda t, m: m[t.kind]["usual_miss"] < t.miss <= m[t.kind]["surprise"],
         "surprised": lambda t, m: t.miss > m[t.kind]["surprise"],
         "agreed_and_wrong": lambda t, m: _close(t, m) and t.miss > m[t.kind]["surprise"],
-        "notes_helped": lambda t, m: (abs(t.no_notes - t.sensed) - t.miss
+        "all_five_wrong": lambda t, m: (not _close(t, m) and min(
+            abs(g - t.sensed) for g in t.guesses) > m[t.kind]["surprise"]),
+        # Not when he is surprised: "the notes helped" would hide that he is still far off.
+        "notes_helped": lambda t, m: (t.miss <= m[t.kind]["surprise"]
+                                      and abs(t.no_notes - t.sensed) - t.miss
                                       > m[t.kind]["typical_miss"]),
         "notes_hurt": lambda t, m: (t.miss - abs(t.no_notes - t.sensed)
                                     > m[t.kind]["typical_miss"]),
