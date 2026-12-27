@@ -1,0 +1,116 @@
+# Percy's voice. Adelynn writes it.
+#
+# EVERY LINE BELOW IS A PLACEHOLDER. Replace the words, keep the [names].
+# Lines that start with # are notes and are never shown. A line may run over several rows.
+# "Said when" is decided by numbers in percy/mystery/talk.py, not here.
+# Words in {braces} are filled in. Any line may use:
+#   {kind} {notes} {guess} {low} {high} {no_notes} {usual_miss}
+# and, only where they exist:
+#   {before} {note_kind} {note_sensed}   in the note lines
+#   {sensed} {miss}                      in the result lines
+# Try it out:  uv run python scripts/percy_talks.py lift --text
+
+# ---- 1. A new box ----
+
+# Said when: he has no notes yet.
+[average_box]
+I have no notes on this box. I am guessing an average box.
+
+# ---- 2. After each of the first five touches ----
+
+# Said when: the touch was a nudge.
+[felt_nudge]
+The box ended {note_sensed} from the middle.
+
+# Said when: the touch was a lift or a shake.
+[felt_effort]
+That took {note_sensed} of effort in my shoulder.
+
+# Said when: more effort than for three quarters of the validation boxes.
+[effort_high]
+That is more than most boxes take.
+
+# Said when: less effort than for three quarters of the validation boxes.
+[effort_low]
+That is less than most boxes take.
+
+# Said when: the new note moved his guess about the last touch by more than his typical miss.
+[note_moved_guess]
+New note. My guess for the last touch moves from {before} to {guess}.
+
+# Said when: it did not.
+[note_kept_guess]
+New note. My guess hardly changes: {guess}.
+
+# ---- 3. Before the last touch ----
+
+# Said when: the last touch is a nudge.
+[predict_nudge]
+I predict the box ends {guess} from the middle.
+
+# Said when: the last touch is a lift or a shake.
+[predict_effort]
+I predict {guess} of effort in my shoulder.
+
+# Said when: his notes moved the guess by more than his typical miss.
+[why_notes]
+Why: without my notes I would say {no_notes}. My notes changed my mind.
+
+# Said when: his notes hardly matter, and how hard the touch is matters more.
+[why_touch]
+Why: mostly how hard the {kind} is. My notes hardly matter here.
+
+# Said when: his five guesses are close, and close guesses really are better for this touch.
+[sure]
+My five guesses are close together. I am fairly sure.
+
+# Said when: his five guesses are close, but for this touch that says little.
+[agree_only]
+My five guesses are close together. For a {kind}, that does not tell me much.
+
+# Said when: his five guesses are far apart.
+[split]
+My five guesses do not agree: from {low} to {high}.
+
+# Said when: he has notes. Eight of ten misses on the validation boxes are smaller.
+[usual_miss]
+I am usually less than {usual_miss} off.
+
+# ---- 4. After the last touch ----
+
+[result_nudge]
+The box is {sensed} from the middle.
+
+[result_effort]
+It took {sensed}.
+
+# Said when: the box was still moving when the recording ended.
+[still_moving]
+It was still moving when I stopped recording.
+
+# Said when: the miss is a usual one.
+[as_expected]
+I was {miss} off. That is normal for me.
+
+# Said when: the miss is larger than usual, but no surprise.
+[bit_off]
+I was {miss} off. That is more than usual.
+
+# Said when: only 1 of 20 misses on the validation boxes is this large.
+[surprised]
+I was {miss} off. I am surprised.
+
+# Said when: he is surprised although his five guesses were close.
+[agreed_and_wrong]
+All five guesses agreed, and all five were wrong. Agreeing is not knowing.
+
+# Said when: his notes brought the guess clearly closer.
+[notes_helped]
+Without my notes I would have said {no_notes}. The notes helped.
+
+# Said when: his notes took the guess clearly further away.
+[notes_hurt]
+Without my notes I would have said {no_notes}. That was closer.
+
+[new_note]
+I write this down as a new note.
