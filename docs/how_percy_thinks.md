@@ -2,7 +2,7 @@
 
 Percy says what he senses, what he expects and why. No language model writes or picks a line. Each line has a condition made of numbers, and it is said only when that condition is true. The words are written by hand in [configs/percy_lines.txt](../configs/percy_lines.txt). **At the moment they are placeholders.**
 
-Inspired by Adelynn's love for the novel and the movie *Project Hail Mary*. The way Percy talks is a tribute to Rocky: short sentences, small words left out, his own name, "question" at the end of a question. No whole lines from the book or the movie are used. The style is borrowed. What he says is computed.
+Inspired by my's love for the novel and the movie *Project Hail Mary*. The way Percy talks is a tribute to Rocky: short sentences, small words left out, his own name, "question" at the end of a question. No whole lines from the book or the movie are used. The style is borrowed. What he says is computed.
 
     uv run python scripts/percy_talks.py lift            # makes a video and opens it
     uv run python scripts/percy_talks.py zero_gravity
