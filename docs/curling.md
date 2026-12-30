@@ -5,10 +5,11 @@
 - 22 December 2026: (1) the egg goal is added. (2) If adapting does not help in the check before building, Percy moves on to step 3 and the game is not redesigned. (3) The easier exam for claim A: Percy has to beat the best routine only if adapting matters.
 - 26 December 2026: the test "did that touch teach me enough?" is added.
 - 29 December 2026: (1) If the check before building fails, Percy moves on to step 3. (2) "Did that touch teach me enough?" is the main test. (3) Touch costs and stopping early move to step 3. (4) "Biggest doubt" is back as an opponent that Percy must beat. An earlier version of this file had lost it.
+- 29 December 2026, confirmed: 2000 boxes for each check and each exam, ten Percys, the 75/25 split, the reference player who only feels plays the check before building, and the rules for "biggest doubt" and random below.
 
-**Not confirmed yet:** the pass marks (6 points before building, 3 points in the exams), 2000 boxes, ten Percys, the 75/25 split, who plays the check before building, and everything marked *new* below. Nothing is built or measured before Adelynn confirms them.
+**Not confirmed: the two pass marks, 6 and 3 points.** Adelynn wants them measured first. Adelynn and a second agent, the mathematician, write down how measurements become marks before anything is measured. The measuring uses separate practice boxes. Until the marks are fixed, no check is run, no Percy is trained and no exam set is opened.
 
-*Probed* means a few pushes on made-up boxes. Nobody has measured how much choosing helps.
+*New* marks what was added on 29 December. The 5-point tie rule and the pass marks started as guesses. *Probed* means a few pushes on made-up boxes. Nobody has measured how much choosing helps.
 
 ## The claims
 
@@ -90,14 +91,14 @@ A pass means: "He used what he felt to notice that a touch had not told him enou
 
 ## Checks before building Percy
 
-*Who plays is not confirmed.* Adelynn's plan had a cheater who knows the box. This is the project lead's proposal instead, because a cheater shows what knowing the box is worth, not whether feeling the first touch can pay off.
+*Who plays (confirmed on 29 December 2026).* The first plan had a cheater who knows the box. A cheater shows what knowing the box is worth, not whether feeling the first touch can pay off, so a player who only feels takes the test instead.
 
 A **reference player** aims and chooses: a table of 2000 simulated boxes, no network. Each touch is reduced to a few numbers, placement luck counts as noise, and smooth curves fill the gaps between boxes. No check is run unless its 80% ranges hold about 80% of the time on validation boxes, and doubling the table changes nothing.
 
 - **Check A:** the best touch for each job against the best single touch for all.
 - **Check B:** the reference player choosing with what was felt and the job weights, against the list, its own "biggest doubt" and random (*new*: the last two).
 
-## Pass marks (not confirmed)
+## Pass marks (6 and 3 are not confirmed)
 
 | Check | Pass |
 |---|---|

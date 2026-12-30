@@ -20,7 +20,7 @@ Approved on 22 December 2026, before the five predictors were trained. Step 2 wa
 
 If step 1 fails, stop and rethink.
 
-**The gate for step 2.** Before any chooser is built, a check shows whether choosing touches matters at all. The gap it needs is set before anyone looks. If the gap is not reached, Percy goes on to step 3 and the game is not redesigned. Who plays the check and how large the gap must be are not confirmed yet, see [curling.md](curling.md).
+**The gate for step 2.** Before any chooser is built, a check shows whether choosing touches matters at all. The gap it needs is set before anyone looks. If the gap is not reached, Percy goes on to step 3 and the game is not redesigned. A player who only feels the box plays the check. The proposed gap of 6 points, and 3 points for the exam, are not confirmed: they are measured first, see [curling.md](curling.md).
 
 *Changed on 29 December 2026.* The first plan had touch costs and stopping at any time in step 2, and would have changed the task if the gate failed. None of that holds any more.
 
