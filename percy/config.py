@@ -105,6 +105,27 @@ class MysteryConfig:
 
 
 @dataclass
+class CurlingConfig:
+    seed: int
+    boxes: dict[str, int]
+    mass: list[float]
+    friction: list[float]
+    offset: list[float]
+    placement: float
+    line: list[float]
+    touches_per_box: int
+    repeats: int
+    dropped: float
+    main_weight: float
+    tie: float
+    torque_noise: float
+    hand_noise: float
+    position_noise: float
+    rotation_noise: float
+    pass_marks: dict[str, float | None]
+
+
+@dataclass
 class Config:
     sim: SimConfig
     scene: SceneConfig
@@ -114,6 +135,7 @@ class Config:
     depth: DepthConfig
     training: TrainingConfig
     mystery: MysteryConfig
+    curling: CurlingConfig
 
 
 _SECTIONS = {
@@ -125,6 +147,7 @@ _SECTIONS = {
     "depth": DepthConfig,
     "training": TrainingConfig,
     "mystery": MysteryConfig,
+    "curling": CurlingConfig,
 }
 
 

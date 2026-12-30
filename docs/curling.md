@@ -140,6 +140,30 @@ Whether 6 and 3 points are within reach is therefore open for each opponent sepa
 7. **A physics artefact.** The final scoring is repeated with finer physics steps on part of the boxes.
 8. **Doubt that means nothing.** Stated and real miss are compared on validation boxes for every goal and touch, and separately after touches that worked and that failed (*new*). If the doubt is wrong for one job, "biggest doubt" becomes a weak opponent and beating it says little.
 
+## What is built (29 December 2026)
+
+The game pieces: touches, final actions, box sets, points, and the fixed rules for random and "biggest doubt". **Not built:** the reference player, the list, and Adelynn's parts. No player has met an opponent.
+
+| | |
+|---|---|
+| `percy/mystery/curling.py` | the physics: touches that may fail, and the final actions |
+| `percy/mystery/curling_data.py` | the box sets, each with its own seeds, and what a player may see |
+| `percy/mystery/curling_scoring.py` | misses, points, the rules for random and "biggest doubt", the verdict |
+| `scripts/make_curling_data.py` | makes a set, about 3 s for each box with 4 processes |
+| `configs/default.yaml` | the `curling` section |
+
+- **One table of endings for each box.** Every possible final action is played five times, with the box put down slightly differently each time. All players are scored from this table, so they share the same luck.
+- **The check and exam sets are locked.** They cannot be made or opened while `pass_marks` in the config is empty.
+- **The practice set** is only for measuring how to set the marks. Its boxes are in no other set.
+
+**Numbers the project lead had to choose, open to change:** touch pushes of 0.10 to 0.25 m/s over 5 cm, starting 1.5 cm before the box. Lifts of 3 to 7 cm. Left and right are 12 mm from the middle. Final pushes of 0.3 to 0.9 m/s, and always 0.6 m/s for *straight*. Noise of 0.5 mm for the hand and 0.02 rad for the box's rotation. 500 validation boxes, and 2000 training boxes for each Percy with six touches each, the first of which fails half the time.
+
+**Seen while building, on a few made-up boxes:**
+
+- A failed touch shows nothing about mass or friction. The weight position shows a trace, below one noise size, because a lopsided box leans a little. The main test does not use it.
+- A push that works also shows mass clearly, through the joints. So one push may teach something about both jobs. Noticing would then be worth less than the sums above say.
+- Heavy, rough and very lopsided boxes hardly slide past 5 cm even at full speed. Some lines are out of reach for every player.
+
 ## Left out for now
 
 Paying for touches and stopping early were in the first plan. With exactly one touch left to choose, they play no part. They moved to step 3 (approved on 29 December 2026).

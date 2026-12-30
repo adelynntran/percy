@@ -87,3 +87,25 @@ mystery:                   # boxes that look identical, see docs/mystery_boxes.m
   torque_noise: 0.1        # Nm per joint and control step. Assumed, not measured on a robot.
   position_noise: 0.002    # m per axis and control step. Assumed too.
   placement: 0.002         # m, how far from the middle the box may be put down
+
+curling:                   # step 2, see docs/curling.md. Its own section, because a change in
+                           # `mystery` would make the step 1 data refuse to load.
+  seed: 2
+  boxes: {practice: 2000, validation: 500, table: 2000, train: 2000, check_a: 2000, check_b: 2000,
+          warmup_exam: 2000, main_exam: 2000, control: 500}   # train: for each of the ten Percys
+  mass: [0.05, 0.30]       # kg
+  friction: [0.15, 0.50]   # sliding, against the table
+  offset: [-0.012, 0.012]  # m, how far the weight sits from the middle, along x
+  placement: 0.002         # m, how far from its place the box may be put down
+  line: [0.04, 0.08]       # m past the place where the hand stops
+  touches_per_box: 6       # in the training sets
+  repeats: 5               # times each final action is played
+  dropped: 2.6             # N. A dropped egg counts as gripping this much too hard.
+  main_weight: 0.75
+  tie: 5.0                 # points. "Biggest doubt" treats smaller differences as equal.
+  torque_noise: 0.1        # Nm. All four noise levels are assumptions, not measured on a robot.
+  hand_noise: 0.0005       # m
+  position_noise: 0.002    # m, box
+  rotation_noise: 0.02     # rad, box, about 1 degree
+  pass_marks: {check: null, exam: null}   # points. Not confirmed. While these are empty, no check
+                           # or exam set can be made or opened.
