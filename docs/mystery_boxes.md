@@ -8,21 +8,23 @@ Percy holds five theories, each a small network trained on the same touches. Whe
 
 ## Plan
 
-Approved on 22 December 2026, before the five predictors were trained. Only step 1 is built.
+Approved on 22 December 2026, before the five predictors were trained. Step 2 was changed on 26 and 29 December 2026, before anything in it was built or measured. Only step 1 is built.
 
 | Step | What | Pass |
 |---|---|---|
 | 1 | Five predictors learn from random touches. Given earlier touches on a box and the next touch, they predict what Percy will feel and see. | They disagree more when they are about to be wrong, on boxes heavier than any in training. |
-| 2 | Curling. Percy touches a box, then gets one push to send it to a line. Each touch has a cost, and Percy may stop at any time. | First the gate below. Then choosing touches for the goal beats random touches, the best fixed routine and going by the largest doubt, over several touch costs. |
-| 3 | Sequences. A model that predicts step by step, so that Percy can imagine several actions in a row and pick the best plan. | Better than acting without a plan and than predicting that nothing changes. Error is reported against the length of the sequence. |
+| 2 | Curling: did that touch teach me enough? Two jobs on one box, one more important. The first touch is chosen for Percy, and half of those secretly fail. He picks one more, then does both jobs. Details in [curling.md](curling.md). | First the gate below. Then Percy's choice beats a random touch, the best fixed routine and going by the biggest doubt. |
+| 3 | Sequences. A model that predicts step by step, so that Percy can imagine several actions in a row and pick the best plan. Touches now have a cost, and Percy may stop early. | Better than acting without a plan and than predicting that nothing changes. Error is reported against the length of the sequence. |
 | 4 | Zero gravity. One group trained on Earth, one on both, with equal amounts of data. | Open question: does Percy change which touch it picks? The goal must be a new one, because nothing stops a sliding box there. |
 | 5 | Looking: a camera and hidden objects. | Not designed yet. |
 
 If step 1 fails, stop and rethink.
 
-**The gate for step 2.** Before any chooser is built, an oracle that knows the best touches is compared with the best fixed routine, chosen on validation boxes. The oracle must win by a gap that is set before anyone looks. If it does not, there is too little to choose, and the task has to change.
+**The gate for step 2.** Before any chooser is built, a check shows whether choosing touches matters at all. The gap it needs is set before anyone looks. If the gap is not reached, Percy goes on to step 3 and the game is not redesigned. A player who only feels the box plays the check. The proposed gap of 6 points, and 3 points for the exam, are not confirmed: they are measured first, see [curling.md](curling.md).
 
-**What changes from step 2 on.** Each network also predicts how large its own error will be (see open doubt 2). New data is made with box rotation and hand pose, pushes along y, and longer runs without putting the box back. A touch is described by the path of the hand, where it starts relative to the box, and the grip, so that new kinds of touch fit in. Every later step gets fresh exam boxes, because step 1 opens the current ones.
+*Changed on 29 December 2026.* The first plan had touch costs and stopping at any time in step 2, and would have changed the task if the gate failed. None of that holds any more.
+
+**What changes from step 2 on.** Each network also predicts how large its own error will be (see open doubt 2). New data is made with box rotation and hand position, pushes along y, and longer runs without putting the box back (for step 3 only). A touch is described by the path of the hand, where it starts relative to the box, and the grip, so that new kinds of touch fit in. Every later step gets fresh exam boxes, because step 1 opens the current ones.
 
 **Practice.** Reinforcement learning on top of the skill copied from demonstrations is part of the same direction, with its own experiments. It starts after the new demonstrations. Before that, one loophole has to be settled: dragging the cube to the target without lifting it counts as success today, and worked in 20 of 20 tries.
 
