@@ -35,10 +35,10 @@ def confirmed(cfg, check=6.0, exam=3.0):
 def small(tmp_path_factory):
     folder = tmp_path_factory.mktemp("curling")
     raw = yaml.safe_load(DEFAULT_CONFIG.read_text())
-    raw["curling"].update(repeats=1, touches_per_box=3)
+    raw["curling"].update(seed=99999, repeats=1, touches_per_box=3)  # never a real box
     path = folder / "config.yaml"
     path.write_text(yaml.safe_dump(raw))
-    for name in ("practice", "train_3"):
+    for name in ("validation", "practice", "train_3"):
         data.make_set(path, name, 2, folder, count=4)
     return load_config(path), path, folder
 
@@ -148,11 +148,13 @@ def test_finer_physics_gives_nearly_the_same_ending():
 # ---- the box sets --------------------------------------------------------------------------
 
 
-def test_the_same_box_comes_out_whatever_else_is_made(small, tmp_path):
-    cfg, path, folder = small
-    data.make_set(path, "practice", 1, tmp_path, count=2)
+@pytest.mark.parametrize("name", ["validation", "practice"])
+def test_the_same_box_comes_out_whatever_else_is_made(small, tmp_path, name):
+    _, path, folder = small
+    data.make_set(path, name, 1, tmp_path, count=2)
     for part in ("", "truth"):
-        with np.load(folder / part / "practice.npz") as a, np.load(tmp_path / part / "practice.npz") as b:
+        with (np.load(folder / part / f"{name}.npz") as a,
+              np.load(tmp_path / part / f"{name}.npz") as b):
             for key in set(a.files) - {"settings"}:
                 assert np.array_equal(a[key][:2], b[key], equal_nan=True), key
 
@@ -166,7 +168,7 @@ def test_no_two_sets_share_a_box():
 
 def test_jobs_and_failures_are_balanced_and_say_nothing_about_the_box():
     cfg = load_config()
-    plans = [data.make_plan(cfg, "practice", i)[0] for i in range(2000)]
+    plans = [data.make_plan(cfg, "validation", i)[0] for i in range(2000)]
     main = np.array([p.main for p in plans])
     failed = np.array([p.stops[0] is not None for p in plans])
     for m in (0, 1):
@@ -189,9 +191,9 @@ def test_the_control_set_starts_with_the_other_job():
 
 def test_players_cannot_see_a_failure_except_by_feeling_it(small):
     cfg, _, folder = small
-    with np.load(folder / "practice.npz") as f:
+    with np.load(folder / "validation.npz") as f:
         assert set(f.files) == {"main", "line", "kind", "side", "strength", "path", "felt", "settings"}
-    s, truth = (load(cfg, "practice", folder) for load in (data.load_situations, data.load_truth))
+    s, truth = (load(cfg, "validation", folder) for load in (data.load_situations, data.load_truth))
     assert truth["failed"].sum() == 2
     for i in range(len(s)):  # the plan never shows the stop
         plan = planned_path(Touch(int(s.kind[i]), s.side[i], s.strength[i]), 0.05)
@@ -206,10 +208,29 @@ def test_players_cannot_see_a_failure_except_by_feeling_it(small):
 
 def test_feeling_opens_only_the_chosen_touch(small):
     cfg, _, folder = small
-    s = data.load_situations(cfg, "practice", folder)
+    s = data.load_situations(cfg, "validation", folder)
     felt = s.feel(np.array([0, 7, 0, 7]))
     assert felt.shape == (4, STEPS, CHANNELS)
     assert felt[1, -1, 12] > 0.05 and abs(felt[0, -1, 12]) < 0.02  # firm lift, gentle push
+
+
+def test_every_practice_box_gets_all_four_first_touches(small):
+    cfg, _, folder = small
+    cases = {case: data.load_practice(cfg, *case, folder) for case in data.FIRSTS}
+    truth = data.load_truth(cfg, "practice", folder)
+    assert truth["failed"].tolist() == [[False, True, False, True]] * 4
+    second = np.arange(4)
+    for (main, failed), s in cases.items():
+        assert (s.main == main).all() and (s.kind == (PUSH, LIFT)[main]).all()
+        # Only the feeling tells a failed touch from one that worked.
+        worked = cases[main, False]
+        for known in ("line", "side", "strength", "path"):
+            assert np.array_equal(getattr(s, known), getattr(worked, known))
+        moved = np.abs(s.felt[:, -8:, 10:13].mean(axis=1)).max(axis=1)
+        assert (moved < 0.01).all() if failed else (moved > 0.02).all()
+        assert np.array_equal(s.feel(second), cases[0, False].feel(second))
+    with pytest.raises(ValueError):
+        data.load_situations(cfg, "practice", folder)
 
 
 def test_training_shows_no_property_and_no_failure_flag(small):
@@ -240,11 +261,11 @@ def test_checks_and_exams_stay_closed_until_the_marks_are_confirmed(small, tmp_p
 def test_data_is_never_overwritten_or_mixed(small):
     cfg, path, folder = small
     with pytest.raises(FileExistsError):
-        data.make_set(path, "practice", 1, folder, count=1)
+        data.make_set(path, "validation", 1, folder, count=1)
     other = replace(cfg, curling=replace(cfg.curling, torque_noise=0.2))
     with pytest.raises(ValueError):
-        data.load_situations(other, "practice", folder)
-    data.load_situations(confirmed(cfg), "practice", folder)  # the marks change no data
+        data.load_situations(other, "validation", folder)
+    data.load_situations(confirmed(cfg), "validation", folder)  # the marks change no data
 
 
 # ---- points --------------------------------------------------------------------------------

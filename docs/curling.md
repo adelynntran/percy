@@ -154,7 +154,7 @@ The game pieces: touches, final actions, box sets, points, and the fixed rules f
 
 - **One table of endings for each box.** Every possible final action is played five times, with the box put down slightly differently each time. All players are scored from this table, so they share the same luck.
 - **The check and exam sets are locked.** They cannot be made or opened while `pass_marks` in the config is empty.
-- **The practice set** is only for measuring how to set the marks. Its boxes are in no other set.
+- **The practice set** is only for measuring before the check. Its boxes are in no other set. Every box gets all four first touches, a push and a lift that worked and that failed, so the cases can be compared box by box.
 
 **Numbers the project lead had to choose, open to change:** touch pushes of 0.10 to 0.25 m/s over 5 cm, starting 1.5 cm before the box. Lifts of 3 to 7 cm. Left and right are 12 mm from the middle. Final pushes of 0.3 to 0.9 m/s, and always 0.6 m/s for *straight*. Noise of 0.5 mm for the hand and 0.02 rad for the box's rotation. 500 validation boxes, and 2000 training boxes for each Percy with six touches each, the first of which fails half the time.
 

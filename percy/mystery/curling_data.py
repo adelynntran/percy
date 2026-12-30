@@ -30,6 +30,8 @@ PERCYS = 10
 SETS = {"practice": 900, "validation": 10, "table": 11,
         "check_a": 20, "check_b": 21, "warmup_exam": 30, "main_exam": 31, "control": 32,
         **{f"train_{i}": 100 + i for i in range(PERCYS)}}
+# In the practice set every box gets all four first touches: (job it belongs to, failed).
+FIRSTS = ((0, False), (0, True), (1, False), (1, True))
 LOCKED = ("check_a", "check_b", "warmup_exam", "main_exam", "control")
 
 
@@ -49,7 +51,8 @@ class Plan:
     box: Box
     main: int                 # the job that counts more: 0 line, 1 egg
     line: float               # m, where the line is
-    touches: list[Touch]      # the first touch, then either all CHOICES or random touches
+    touches: list[Touch]      # the first touch, then either all CHOICES or random touches. In the
+                              # practice set all four FIRSTS, then all CHOICES.
     stops: list[float | None]  # m after which the hand stops, None for a touch that works
     touch_shifts: np.ndarray  # (touches, 2) m
     final_shifts: np.ndarray  # (repeats, 2) m, the same for every action, so luck is shared
@@ -75,12 +78,16 @@ def make_plan(cfg: Config, name: str, index: int) -> tuple[Plan, np.random.Gener
     first = (PUSH, LIFT)[main if name != "control" else 1 - main]
     stop = float(chance.uniform(0, APPROACH - CLEARANCE))
     line = float(chance.uniform(*c.line))
-    touches = [random_touch(first)]
+    touches, stops = [random_touch(first)], [stop if failed else None]
+    if name == "practice":  # a failed touch has the same plan as the one that works
+        planned = [random_touch(PUSH), random_touch(LIFT)]
+        touches = [planned[job] for job, _ in FIRSTS]
+        stops = [stop if fails else None for _, fails in FIRSTS]
     if name.startswith("train_"):
         touches += [random_touch(int(chance.integers(2))) for _ in range(c.touches_per_box - 1)]
     else:
         touches += CHOICES
-    stops = [stop if failed else None] + [None] * (len(touches) - 1)
+    stops += [None] * (len(touches) - len(stops))
 
     def shifts(count: int) -> np.ndarray:
         return chance.uniform(-c.placement, c.placement, (count, 2))
@@ -124,8 +131,11 @@ def _run_box(job) -> tuple[dict, dict]:
                   strength=np.array([t.strength for t in plan.touches]),
                   path=np.stack([planned_path(t, env.dt) for t in plan.touches]).astype(np.float32),
                   felt=felt.astype(np.float32))
-    truth = dict(**asdict(plan.box), failed=plan.stops[0] is not None,
-                 stop=np.nan if plan.stops[0] is None else plan.stops[0],
+    if name == "practice":
+        del player["main"]  # both weightings are tried on every box, see load_practice
+    stops = plan.stops[:len(FIRSTS) if name == "practice" else 1]
+    truth = dict(**asdict(plan.box), failed=np.array([s is not None for s in stops]),
+                 stop=np.array([np.nan if s is None else s for s in stops]),
                  **final_outcomes(env, plan))
     return player, truth
 
@@ -197,11 +207,21 @@ class Situations:
 
 
 def load_situations(cfg: Config, name: str, directory: Path = DATA) -> Situations:
-    if name.startswith("train_"):
-        raise ValueError("training sets have no choices. Use load_training.")
+    if name.startswith("train_") or name == "practice":
+        raise ValueError("use load_training or load_practice for this set")
     d = _load(cfg, name, directory / f"{name}.npz")
     return Situations(d["main"], d["line"], d["kind"][:, 0], d["side"][:, 0], d["strength"][:, 0],
                       d["path"][:, 0], d["felt"][:, 0], d["felt"][:, 1:])
+
+
+def load_practice(cfg: Config, main: int, failed: bool, directory: Path = DATA) -> Situations:
+    """All practice boxes in one of the four cases: which job is main (0 line, 1 egg), and whether
+    the first touch failed. The boxes, the second touches and their recordings are the same in all
+    four, so the cases can be compared box by box. The caller knows the case. A player does not."""
+    d = _load(cfg, "practice", directory / "practice.npz")
+    i, n = FIRSTS.index((main, failed)), len(FIRSTS)
+    return Situations(np.full(len(d["line"]), main), d["line"], d["kind"][:, i], d["side"][:, i],
+                      d["strength"][:, i], d["path"][:, i], d["felt"][:, i], d["felt"][:, n:])
 
 
 def load_training(cfg: Config, percy: int, directory: Path = DATA) -> dict[str, np.ndarray]:
@@ -217,5 +237,6 @@ def load_training(cfg: Config, percy: int, directory: Path = DATA) -> dict[str, 
 
 
 def load_truth(cfg: Config, name: str, directory: Path = DATA) -> dict[str, np.ndarray]:
-    """Only for scoring, and for measuring on the practice set."""
+    """Only for scoring, and for measuring on the practice set. `failed` and `stop` are (N, 1) for
+    the first touch, or (N, 4) in the order of FIRSTS in the practice set."""
     return _load(cfg, name, directory / "truth" / f"{name}.npz")
